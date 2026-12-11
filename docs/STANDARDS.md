@@ -1,0 +1,117 @@
+# The frame-level bar
+
+These are the numbers a render is checked against. They come from measuring 31 reels of the
+reference account (see `studies/segmentzerostories/POSTS.md`), then raising the parts the
+reference does badly. Where a rule beats the reference, it says so and why.
+
+Everything here is checkable on the output. If a rule cannot be measured on a rendered file,
+it does not belong in this file.
+
+## 1. Depth
+
+| rule | value | how it is checked |
+|---|---|---|
+| distinct z-layers per shot | 3 minimum (foreground, subject, background) | frame review: each layer must be separable by parallax or focus |
+| foreground occluder | at least 1 in every 3 shots | a near object crossing frame edge, blurred |
+| camera distance to subject | 4.0-7.0 units at 34-40 deg fov on a 9:16 frame | scene file: `camera.position.length()` |
+| depth of field | focus on the subject, background blur radius 1.5-4 px at 1080 wide | BokehPass aperture 0.0002-0.0005 |
+| horizon line | never dead centre; between 0.28 and 0.45 or 0.55 and 0.72 of frame height | frame review |
+| atmospheric depth | fog or graded haze on anything past 20 units | scene file has fog with near/far set |
+
+The reference leans on flat dioramas with a wide depth of field: subject and background are
+equally sharp, which reads as toy. Depth is the first axis we beat it on, and the cheapest:
+focus falloff plus one blurred foreground element per three shots.
+
+## 2. Structure
+
+| rule | value | why |
+|---|---|---|
+| runtime | 40-65 s | reference median is 59 s; under 40 the setup gets rushed |
+| shot count | 24-40 | reference median shot 1.17 s across 684 shots |
+| shot length mix | median 1.0-1.8 s, p10 <= 0.5 s, p90 >= 3.0 s | a flat rhythm is the tell of a machine edit |
+| hold | one 3 s+ hold per 8-10 shots | the eye needs somewhere to land |
+| first frame | the subject and the question in the first 1.5 s, no logo, no title card | reference does this; it is correct |
+| last 3 s | resolved image, no new information | reference wastes its last 3 s on a CTA card; we keep the CTA but put the resolution before it |
+| caption lines | 1 line per shot, 2-6 words, lowercase | measured: reference runs one short line per shot |
+| captions per minute | 45-60 | one per ~1.2 s of shot |
+
+The reference's own weakness, stated plainly: its beats are a list of facts, not a story with
+escalation. `skills/story/SKILL.md` exists to fix that, and it is the single biggest gap we can
+close.
+
+## 3. Movement
+
+| rule | value |
+|---|---|
+| camera move per shot | exactly one, never two at once (no dolly + pan + roll) |
+| move speed | 0.4-1.2 units/s of travel, or 1.5-6 deg/s of orbit |
+| ease | ease-in-out on every move, never linear start or stop |
+| move length | the move spans the whole shot, no mid-shot direction change |
+| handheld | none. This is a camera on a rig, not a phone |
+| cut continuity | camera never crosses the 180 degree line between adjacent shots |
+| push-in | used for reveals, 4-12% scale over the shot, not more |
+| whip | a pan that covers 20-40 deg in 0.3-0.5 s, used at most once per 15 s |
+
+Reference pans measured at 3-9 px per frame at 360 px wide, which is a slow drift, not a move.
+That is fine, and it is what makes it feel calm, but it never uses a real move for emphasis.
+
+## 4. Sound
+
+| rule | value | source |
+|---|---|---|
+| tempo | 88-92 BPM bed | measured: 176-179 detected, a doubled 88-90 |
+| cut sync | every cut lands within 40 ms of a beat subdivision | measured onset density 2.24/s |
+| sound event density | 1.8-2.6 events/s | measured |
+| spectral centroid | 2.6-3.2 kHz | measured median 2948 Hz |
+| low band (<200 Hz) | 7-12% of energy | measured 9.3%: the reference is deliberately thin down low |
+| high band (>2 kHz) | 40-52% | measured 47.9% |
+| music vs effect | effect transient must sit 3-6 dB above the bed at its peak | frame-accurate mix check |
+| silence | at least one 0.4-0.8 s hole per reel, at the turn | reference: 1 of 31 reels uses silence. This is the cheapest place to beat it |
+| final 0.5 s | tail, no hard cut | reference cuts dead |
+
+## 5. Colour
+
+| rule | value |
+|---|---|
+| palette per shot | 3 colours covering >= 75% of pixels, plus one accent under 8% |
+| mean shot luminance | 0.35-0.55 (reference: 0.40) |
+| mean shot saturation | 0.35-0.50 (reference: 0.44) |
+| key light colour temperature | 2700-3400 K for golden hour, 5200-6500 K for overcast |
+| key to fill ratio | 3:1 to 6:1, never flat |
+| warm/cool split | key warm, ambient cool, or the reverse, held for the whole shot |
+| grade drift across the reel | at most 1 stop of exposure and 8 degrees of hue shift from first to last shot |
+| black point | never crushed to 0, never lifted above 0.03 |
+| authoring | all colours written as sRGB and converted to linear once, at the material |
+
+## 6. Texture
+
+| rule | value |
+|---|---|
+| material count per shot | 2-4 distinct materials, no more |
+| roughness spread | at least one surface under 0.35 and one over 0.75 per shot |
+| micro-detail | every large flat surface carries grain, noise, or a normal map |
+| specular | at least one specular hit visible in the frame, from the key |
+| flat shading | allowed for stylised foliage and terrain, not for anything the camera holds on |
+| grain | 1.5-2.5% luminance grain in the final pass, never more |
+| scale consistency | a texture's feature size must stay within 2x of the subject's feature size |
+
+## 7. Motion (of things, not the camera)
+
+| rule | value |
+|---|---|
+| easing | cubic or quintic ease-out for arrivals, ease-in for departures, never linear |
+| settle | every moving object overshoots by 3-8% then settles, or arrives with a decel tail |
+| secondary motion | any object that stops drags one secondary element for 4-10 frames |
+| motion blur | 180 degree shutter equivalent: 0.5 frame of blur at 24 fps |
+| weight | a heavy object moves slower and settles harder than a light one; nothing floats |
+| entrance | objects enter from outside frame or from behind an occluder, never fade in from nothing |
+| overlap | actions overlap by 2-4 frames, never all starting on the same frame |
+
+## What is checked before a render is called done
+
+1. `python3 tools/verify.py out/sample.mp4` measures luminance, saturation, palette, shot lengths,
+   cut times and audio onsets on the actual output and compares them to the tables above.
+2. A contact sheet of every 0.5 s is inspected by eye against section 1 and 6.
+3. The audio is checked for cut sync: every cut within 40 ms of an onset.
+4. Anything that failed is listed in the render report. A check that did not run is listed as
+   NOT RUN, never as a pass.

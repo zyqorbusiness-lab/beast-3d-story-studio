@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/engine/three.module.js","three/addons/":"/engine/jsm/"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+try{
+const W=540,H=960;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.92;
+document.body.appendChild(renderer.domElement);
+const pmrem=new THREE.PMREMGenerator(renderer);
+const env=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+const scene=new THREE.Scene();
+const sky=new THREE.Mesh(new THREE.SphereGeometry(120,32,16),new THREE.ShaderMaterial({
+ side:THREE.BackSide,uniforms:{top:{value:new THREE.Color(0x2f6ea8).convertSRGBToLinear()},bot:{value:new THREE.Color(0xf9dca9).convertSRGBToLinear()}},
+ vertexShader:"varying vec3 vP; void main(){vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+ fragmentShader:"varying vec3 vP; uniform vec3 top,bot; void main(){float h=clamp(vP.y/120.*1.6+.25,0.,1.); gl_FragColor=vec4(mix(bot,top,pow(h,.8)),1.);}"}));
+scene.add(sky);
+scene.fog=new THREE.Fog(new THREE.Color(0xe9d4b4).convertSRGBToLinear(),24,78);
+const cam=new THREE.PerspectiveCamera(34,W/H,0.1,300);
+const sun=new THREE.DirectionalLight(0xffc98a,3.6); sun.position.set(-6.5,5.6,7.5); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.near=1; sun.shadow.camera.far=60;
+sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
+sun.shadow.bias=-0.0006; sun.shadow.radius=2.5; scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9ec6ff,0.55); fill.position.set(9,3.5,-4);
+const rim=new THREE.DirectionalLight(0xffb066,2.2); rim.position.set(4,3.2,-9); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xbfd7ff,0x5c4a33,0.55));
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(16,16,0.6,64),new THREE.MeshStandardMaterial({color:0x6f7c4a,roughness:1,envMapIntensity:0.25}));
+ground.position.y=-0.3; ground.receiveShadow=true; scene.add(ground);
+function tree(x,z,s,rot){const g=new THREE.Group();
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.12*s,0.16*s,0.7*s,7),new THREE.MeshStandardMaterial({color:0x5a4632,roughness:1}));
+ trunk.position.y=0.35*s; trunk.castShadow=true; g.add(trunk);
+ for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.85*s*(1-i*0.22),1.1*s,8),
+   new THREE.MeshStandardMaterial({color:new THREE.Color(0x2f4a2c).offsetHSL(0,0,i*0.03),roughness:0.95,flatShading:true}));
+  c.position.y=(0.9+i*0.62)*s; c.rotation.y=i*0.6; c.castShadow=true; g.add(c);}
+ g.position.set(x,0,z); g.rotation.y=rot; return g;}
+for(let i=0;i<26;i++){const a=i/26*Math.PI*2; const r=7+((i*37)%9)*0.85;
+ scene.add(tree(Math.cos(a)*r,Math.sin(a)*r,0.85+((i*13)%5)*0.12,a));}
+const skin=new THREE.MeshPhysicalMaterial({color:0xf7efe3,roughness:0.42,clearcoat:0.35,clearcoatRoughness:0.5});
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.44,32,24),skin); head.position.y=1.47; head.castShadow=true; scene.add(head);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.36,0.62,8,16),new THREE.MeshStandardMaterial({color:0x415c37,roughness:0.75}));
+body.position.y=0.69; body.castShadow=true; scene.add(body);
+const eyeMat=new THREE.MeshStandardMaterial({color:0x141414,roughness:0.35});
+for(const sx of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.062,16,12),eyeMat);
+ e.position.set(sx*0.15,1.53,0.41); scene.add(e);}
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.035,8,96),new THREE.MeshStandardMaterial({color:0xd9b06a,metalness:0.9,roughness:0.35}));
+ring.rotation.x=-Math.PI/2; ring.position.y=0.02; scene.add(ring);
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,cam));
+composer.addPass(new BokehPass(scene,cam,{focus:8.6,aperture:0.00035,maxblur:0.012}));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),0.35,0.7,0.9));
+const grain=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},amt:{value:0.02}},
+ vertexShader:"varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+ fragmentShader:"varying vec2 vUv; uniform sampler2D tDiffuse; uniform float time,amt;\nfloat h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nvoid main(){vec4 c=texture2D(tDiffuse,vUv); float n=h(vUv*vec2(1920.,1080.)+time);\nvec2 q=vUv-0.5; float vig=smoothstep(0.85,0.28,length(q));\nc.rgb=(c.rgb+(n-0.5)*amt)*mix(0.82,1.0,vig);\nc.rgb=mix(c.rgb,vec3(dot(c.rgb,vec3(.299,.587,.114))),0.06);\ngl_FragColor=c;}"});
+composer.addPass(grain);
+composer.addPass(new OutputPass());
+window.renderFrame=(t)=>{cam.position.set(Math.sin(t*0.3)*6.6,2.35,6.2+Math.cos(t*0.3)*0.8);cam.lookAt(0,1.25,0);
+ grain.uniforms.time.value=t; composer.render(); return true;};
+window.renderFrame(0); window.READY=true;
+}catch(e){window.__err=e.message+' '+e.stack; window.READY=true;}
+</script></body></html>
