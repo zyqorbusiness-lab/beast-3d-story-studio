@@ -181,3 +181,20 @@ A freighter is not a box with a tower. The silhouette reads by plating, sheer an
 - The bloom threshold sits above the sky's average brightness, so only the sun and specular glints
   bloom, not the whole sky.
 - Grain is animated per frame from the frame time, or it reads as a dirty lens.
+
+## Module: shot (modules/shot.mjs)
+
+- The camera follows a shot list: window, start and end position, start and end look-at, easing,
+  optional handheld drift. Cut points are data, so a 1.17 s median cut rhythm is a parameter.
+- Camera setups are functions of the subject, not fixed coordinates, so a different ship or scene
+  still frames.
+- Framing rules that matter at phone size: subject off centre on a third, sky above and water below,
+  horizon in the upper third for a low shot, and no limb cut by the frame edge unless it is meant.
+- A portrait frame has a narrow horizontal field, so a broadside 120 m ship needs roughly 700 m of
+  distance at a 28 degree lens to fit. Cutting the bow at the edge reads as a mistake, not a choice.
+- Inserts need a subject in frame: hull plating, a name on the bow, the deckhouse windows. A close
+  camera pointed at nothing is worse than no insert.
+- Two light presets are switched per shot, so the cut between a backlit hero and a side-lit insert is
+  part of the rhythm rather than an inconsistency.
+- Check: render one frame per shot and confirm the subject is inside the frame, off centre, and lit
+  by the intended preset.
