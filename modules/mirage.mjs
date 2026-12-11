@@ -49,8 +49,10 @@ const MirageShader = {
       vec3 base = texture2D(tDiffuse, vUv).rgb;
       vec3 bent = texture2D(tDiffuse, uv).rgb;
       vec3 col = mix(base, bent, k);
+      // the inverted layer keeps more of its colour than the waterline wash does
       vec3 haze = vec3(0.88, 0.80, 0.71);
-      col = mix(col, mix(col, haze, 0.55), k * uHaze);
+      float hz = (dm > 0.0) ? 0.26 : 0.55;
+      col = mix(col, mix(col, haze, hz), k * uHaze);
       // the inversion line itself: a thin bright seam where the two images meet
       float seam = exp(-abs(vUv.y - uMirrorY) / (uBand * 0.45));
       col += vec3(0.10, 0.085, 0.06) * seam * uAmount;

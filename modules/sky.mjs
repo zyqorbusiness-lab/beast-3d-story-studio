@@ -13,7 +13,7 @@ export function buildSky(opt = {}) {
   const uniforms = {
     uZenith: { value: srgb(O.zenith) }, uMid: { value: srgb(O.mid) }, uHorizon: { value: srgb(O.horizon) },
     uGround: { value: srgb(O.ground) }, uSunDir: { value: O.sunDir.clone() },
-    uSunColor: { value: srgb(O.sunColor) }, uSunSize: { value: O.sunSize },
+    uSunColor: { value: srgb(O.sunColor) }, uSunSize: { value: O.sunSize }, uSunGain: { value: O.sunGain ?? 1.0 },
     uCover: { value: O.cloudCover }, uCloudT: { value: 0 }, uCloudSpeed: { value: O.cloudSpeed },
   };
   const mat = new THREE.ShaderMaterial({
@@ -21,7 +21,7 @@ export function buildSky(opt = {}) {
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: `
       uniform vec3 uZenith, uMid, uHorizon, uGround, uSunColor, uSunDir;
-      uniform float uSunSize, uCover, uCloudT, uCloudSpeed;
+      uniform float uSunSize, uCover, uCloudT, uCloudSpeed, uSunGain;
       varying vec3 vDir;
       float hash(vec2 p){ p = fract(p*vec2(127.1,311.7)); p += dot(p,p+34.5); return fract(p.x*p.y); }
       float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -60,7 +60,7 @@ export function buildSky(opt = {}) {
         float s = max(dot(d, uSunDir), 0.0);
         float disc = smoothstep(uSunSize, uSunSize + 0.0006, s);
         float halo = pow(s, 320.0) * 1.4 + pow(s, 40.0) * 0.35 + pow(s, 6.0) * 0.10;
-        col += uSunColor * (disc * 9.0 + halo);
+        col += uSunColor * (disc * 9.0 + halo) * uSunGain;
 
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
