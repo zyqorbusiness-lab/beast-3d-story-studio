@@ -240,3 +240,15 @@ object. Give the two images a thin bright seam where they meet.
 
 Archives sent to main must contain .git. A tree-only zip loses the commit identity and the push agent
 has to recommit under its own name, which changes the SHA.
+
+## Water at a grazing angle
+
+The metre-scale waves are sub-pixel past a couple of hundred metres, so at a low camera the far water
+turns to glass. Add centimetre chop: two short waves (1.1 m, 0.45 m) with the amplitude faded by camera
+distance (exp(-d/190)), a patchy amplitude from low-frequency noise so it does not read as corduroy, and
+a grazing boost on the detail gradient, because the same slope tilts the reflected ray much further when
+you are looking along the surface.
+
+Two traps: fade the chop hard with distance or it moires into rings on the mid-field, and never name a
+GLSL variable `patch`. It is a reserved word in the shader language, the material silently fails to
+compile, and the water simply disappears while everything else still renders.

@@ -83,7 +83,22 @@ export function buildOcean(opt = {}) {
         float e = 0.35;
         float n0 = fbm(nq), nx = fbm(nq + vec2(e, 0.0)), nz = fbm(nq + vec2(0.0, e));
         gp += vec2(nx - n0, nz - n0) / e * 0.085;
-        vec3 N = normalize(vec3(-(g.x + gp.x), 1.0, -(g.y + gp.y)));
+
+        // Ripples: the small chop that makes water read as water at a grazing angle. The three waves
+        // above are metres long, so past a couple of hundred metres they are sub-pixel and the surface
+        // turns to glass. These are 1.1 m and 0.45 m, faded by distance so they never alias.
+        float dist0 = length(cameraPosition - vWorld);
+        float chop = exp(-dist0 / 190.0);
+        float k1 = 6.283185 / 1.10, k2 = 6.283185 / 0.45;
+        vec2 d1 = vec2(cos(1.35), sin(1.35)), d2 = vec2(cos(-2.4), sin(-2.4));
+        // patchy amplitude: a uniform chop reads as corduroy, real wind chop comes in patches
+        float windPatch = 0.45 + 0.95 * fbm(vXZ * 0.035 + vec2(t * 0.02, t * 0.01));
+        gp += d1 * k1 * 0.0105 * chop * windPatch * cos(k1 * dot(d1, vXZ) - 5.4 * t);
+        gp += d2 * k2 * 0.0048 * chop * windPatch * cos(k2 * dot(d2, vXZ) - 7.1 * t);
+        // at a grazing angle a slope of the same size tilts the reflected ray much further, so the detail
+        // has to be weighted up or the far water looks like a mirror with no surface at all
+        float graze = 1.0 + 2.2 * pow(1.0 - clamp(dot(normalize(vec3(-g.x, 1.0, -g.y)), normalize(cameraPosition - vWorld)), 0.0, 1.0), 2.0);
+        vec3 N = normalize(vec3(-(g.x + gp.x * graze), 1.0, -(g.y + gp.y * graze)));
 
         vec3 V = normalize(cameraPosition - vWorld);
         float ndv = max(dot(N, V), 0.0);
@@ -117,7 +132,7 @@ export function buildOcean(opt = {}) {
           float fine = fbm(vXZ * 1.05 + w * 0.55 + vec2(t * 0.21, -t * 0.13));
           float nearW = smoothstep(700.0, 70.0, dist);
           float field = mix(coarse, coarse * 0.52 + fine * 0.48, nearW);
-          float lace = smoothstep(0.42, 0.70, field);
+          float lace = smoothstep(0.50, 0.78, field);
 
           // crest foam: only on the tops of the swell
           float swell = fbm(vXZ * 0.09 + vec2(t * 0.04, -t * 0.03));
