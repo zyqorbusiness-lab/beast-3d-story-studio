@@ -165,9 +165,9 @@ export function buildFreighter(opt = {}) {
   const house = new THREE.Group();
   const deckY = yDeck(0.72);
   const HOUSE_Z = -L * 0.26;
-  const white = new THREE.MeshStandardMaterial({ color: srgb(0xe6e2d6), roughness: 0.52, metalness: 0.08, roughnessMap: plate.rough });
+  const white = new THREE.MeshStandardMaterial({ color: srgb(0xb8b4a6), roughness: 0.58, metalness: 0.06 });
   const dark = new THREE.MeshStandardMaterial({ color: srgb(0x2b2f33), roughness: 0.5, metalness: 0.35 });
-  const lit = new THREE.MeshStandardMaterial({ color: srgb(0xffd9a0), emissive: srgb(0xffc978), emissiveIntensity: 1.6, roughness: 0.3 });
+  const lit = new THREE.MeshStandardMaterial({ color: srgb(0xffd9a0), emissive: srgb(0xffc978), emissiveIntensity: 1.0, roughness: 0.35 });
   const levels = [{ w: 17, h: 4.6, d: 27, y: 0 }, { w: 16, h: 4.2, d: 23, y: 4.6 }, { w: 20, h: 3.6, d: 13, y: 8.8 }];
   for (const lv of levels) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(lv.w, lv.h, lv.d), white);

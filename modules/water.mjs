@@ -108,34 +108,38 @@ export function buildOcean(opt = {}) {
         if (uFoam > 0.5) {
           float dist = length(cameraPosition - vWorld);
           float fade = smoothstep(2200.0, 300.0, dist);
-          // crest foam: soft, contiguous, broken by two noise scales
-          float swell = fbm(vXZ * 0.10 + vec2(t * 0.05, -t * 0.04));
-          float crestMask = smoothstep(0.30, 0.58, vCrest + (swell - 0.5) * 0.22);
-          float lace = fbm(vXZ * 0.22 + vec2(t * 0.07, t * 0.045));
-          float crest = crestMask * smoothstep(0.40, 0.80, lace);
 
-          // foam collar hugging the hull: an ellipse along the ship's axes, not a circle
+          // domain-warped noise: filaments and lace instead of round blobs
+          vec2 w = vec2(fbm(vXZ * 0.11 + vec2(t * 0.03, 0.0)), fbm(vXZ * 0.11 + vec2(5.2, -t * 0.03)));
+          float field = fbm(vXZ * 0.16 + w * 1.7 + vec2(t * 0.05, -t * 0.03));
+          float lace = smoothstep(0.42, 0.72, field);
+
+          // crest foam: only on the tops of the swell
+          float swell = fbm(vXZ * 0.09 + vec2(t * 0.04, -t * 0.03));
+          float crestMask = smoothstep(0.34, 0.60, vCrest + (swell - 0.5) * 0.20);
+          float crest = crestMask * lace;
+
+          // collar hugging the hull, and a breaking crest at the stem
           vec2 rel0 = vXZ - uHullXZ;
           float along0 = dot(rel0, uShipDir), across0 = dot(rel0, vec2(-uShipDir.y, uShipDir.x));
-          float el = length(vec2(across0 / (uShipBeam * 0.60), along0 / (uShipLen * 0.52)));
-          float collar = smoothstep(1.45, 1.02, el);
-          float lace2 = fbm(vXZ * 0.18 + vec2(-t * 0.09, t * 0.06));
-          float ring = collar * smoothstep(0.34, 0.82, lace2 + collar * 0.34);
-          float bow = smoothstep(0.55, 0.95, collar) * smoothstep(0.45, 0.80, fbm(vXZ * 0.7 + t * 0.3)) * 0.6;
+          float el = length(vec2(across0 / (uShipBeam * 0.58), along0 / (uShipLen * 0.50)));
+          float collar = smoothstep(1.20, 0.98, el);
+          float ring = collar * mix(0.55, 1.0, smoothstep(0.22, 0.60, field));
+          float bowBand = smoothstep(0.0, 0.55, along0 / (uShipLen * 0.5)) * smoothstep(1.5, 1.0, el);
+          float bowWave = bowBand * smoothstep(0.30, 0.62, field) * 0.95;
 
           // wake: a widening churn behind the stern plus two diverging arms
           vec2 rel = vXZ - uHullXZ;
           float along = dot(rel, uShipDir);                       // + ahead of the ship, - astern
           float across = dot(rel, vec2(-uShipDir.y, uShipDir.x));
-          float astern = smoothstep(0.0, -uShipLen * 0.10, along);
-          float wWid = uShipBeam * 0.42 + (-along) * 0.28;
-          float churn = astern * smoothstep(wWid, wWid * 0.25, abs(across));
-          float armW = uShipBeam * 0.30 + (-along) * 0.22;
-          float arms = astern * smoothstep(armW * 1.9, armW, abs(abs(across) - (-along) * 0.34));
-          float lace3 = fbm(vXZ * 0.24 + vec2(t * 0.11, -t * 0.07));
-          float wake = clamp(churn * 1.0 + arms * 0.75, 0.0, 1.0) * smoothstep(0.28, 0.72, lace3);
+          float astern = smoothstep(0.0, -uShipLen * 0.08, along);
+          float wWid = uShipBeam * 0.40 + (-along) * 0.26;
+          float churn = astern * smoothstep(wWid, wWid * 0.20, abs(across));
+          float armW = uShipBeam * 0.28 + (-along) * 0.20;
+          float arms = astern * smoothstep(armW * 1.8, armW, abs(abs(across) - (-along) * 0.32));
+          float wake = clamp(churn * 1.0 + arms * 0.7, 0.0, 1.0) * smoothstep(0.24, 0.62, field);
 
-          float f = clamp(crest * 0.7 + ring * 0.62 + bow * 0.45 + wake * 0.9, 0.0, 1.0) * fade;
+          float f = clamp(crest * 0.75 + ring * 0.70 + bowWave * 0.85 + wake * 0.9, 0.0, 1.0) * fade;
           col = mix(col, vec3(0.95, 0.96, 0.97) * (0.70 + 0.40 * fres), f);
         }
 

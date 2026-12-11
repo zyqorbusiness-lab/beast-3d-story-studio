@@ -157,3 +157,27 @@ A freighter is not a box with a tower. The silhouette reads by plating, sheer an
   the wake runs ahead of the bow, which looks absurd but is easy to miss in a still.
 - Foam needs at least two noise scales and a distance fade, or it reads as speckle at phone size.
 - Aerial haze toward the horizon must match the sky module's horizon colour.
+
+## Module: light (modules/light.mjs)
+
+- Four lights, not one: key (the sun, shadow casting), rim from behind the subject along the sun,
+  cool sky fill from the opposite side, and a warm sea bounce from below. The rim is what separates
+  the hull from the water; without it a backlit ship dissolves into the sea.
+- Two presets, because the look needs two: `backlit` for hero and turn shots (sun in frame, glitter
+  path, silhouette with a rim), `sidelit` for inserts where the plating has to read.
+- The shadow camera is fitted to the subject's radius, not left at the default. A default frustum on
+  a 120 m ship either misses it or wastes the map on empty water.
+- Shadow bias and normal bias are set. Without them a curved shell shadows itself and reads as black
+  paint, which looks exactly like a material bug.
+- Check: render one frame per preset and confirm the hull separates from the water and no face is
+  clipping to white.
+
+## Module: post (modules/post.mjs)
+
+- Order: render, bloom, one grading pass, colour-space output.
+- One grading pass does lift/gamma/gain, saturation, split tone (cool shadows, warm highlights),
+  vignette, animated grain and slight chromatic aberration. Each effect is small; together they stop
+  the frame reading as a raw render.
+- The bloom threshold sits above the sky's average brightness, so only the sun and specular glints
+  bloom, not the whole sky.
+- Grain is animated per frame from the frame time, or it reads as a dirty lens.
