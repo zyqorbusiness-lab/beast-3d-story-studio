@@ -1,0 +1,219 @@
+// Procedural freighter. Parametric: change the numbers, get a different ship.
+// Lofted hull from cross-sections, sheer line, bulwark, superstructure with lit windows,
+// container bays with corrugated sides, railings, funnel, mast, cranes.
+import * as THREE from 'three';
+import {steelTextures} from './textures.mjs';
+
+const srgb = h => new THREE.Color(h).convertSRGBToLinear();
+
+export function buildFreighter(opt = {}) {
+  const O = Object.assign({
+    length: 120, beam: 19, depth: 9.5, stations: 56, sectionPts: 14,
+    sheer: 1.8, bowTaper: 2.4, sternTaper: 1.6, flare: 0.45,
+    containers: { bays: 7, rows: 4, tiers: 5, colours: [0x2f5d7a, 0x8c3a2f, 0x3f6b3a, 0xb08a3c, 0x6b6f74] },
+    rust: 0.35,
+  }, opt);
+
+  const L = O.length, B = O.beam, D = O.depth;
+  const halfBeam = B / 2;
+  const yDeck = t => D + O.sheer * Math.pow(Math.abs(2 * t - 1), 2);
+  // half breadth at station t and height h (0 keel, 1 deck)
+  const halfWidth = (t, h) => {
+    const tb = Math.pow(Math.abs(2 * t - 1), 1.0);
+    let taper;
+    if (t < 0.5) taper = 1 - Math.pow(tb, O.bowTaper) * 0.995;      // fine bow
+    else taper = 1 - Math.pow(tb, O.sternTaper) * 0.72;             // fuller stern
+    const flare = Math.pow(Math.max(h, 0), O.flare);                 // topsides flare out
+    const keel = Math.min(1, h / 0.16);                              // narrow keel
+    return halfBeam * taper * Math.max(0, flare) * keel;
+  };
+  const yAt = (t, h) => yDeck(t) * h - D * 0.22 * (1 - h) * 0;      // keel sits at 0
+  // keel: h=0 -> y=0 ; deck: h=1 -> yDeck(t). straight in between with slight rocker
+  const yHull = (t, h) => h * yDeck(t) - 0.9 * Math.sin(Math.PI * h) * (1 - h) * 0;
+
+  // ---- hull surface (lofted grid, mirrored) ----
+  const S = O.stations, P = O.sectionPts;
+  const pos = [], idx = [], uv = [];
+  for (let i = 0; i <= S; i++) {
+    const t = i / S;
+    for (let j = 0; j <= P; j++) {
+      const h = j / P;
+      const x = halfWidth(t, h);
+      const y = yHull(t, h);
+      const z = (t - 0.5) * L;
+      pos.push(-x, y, z, x, y, z);
+      uv.push(t, h, t, h);
+    }
+  }
+  const row = (P + 1) * 2;
+  const bootIdx = [];                      // below the waterline: red boot topping
+  for (let i = 0; i < S; i++) {
+    for (let j = 0; j < P; j++) {
+      const target = (j / P) < 0.17 ? bootIdx : idx;
+      for (let sd = 0; sd < 2; sd++) {
+        const v00 = i * row + j * 2 + sd;
+        const v01 = i * row + (j + 1) * 2 + sd;
+        const v10 = (i + 1) * row + j * 2 + sd;
+        const v11 = (i + 1) * row + (j + 1) * 2 + sd;
+        if (sd === 0) target.push(v00, v01, v11, v00, v11, v10);
+        else target.push(v00, v11, v01, v00, v10, v11);
+      }
+    }
+  }
+  const hullGeo = new THREE.BufferGeometry();
+  hullGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  hullGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const allIdx = idx.concat(bootIdx);
+  // The loft parameterisation winds triangles the opposite way to the outward normal, so reverse
+  // each triangle before computing normals. Without this the shell renders as black paint.
+  for (let k = 0; k < allIdx.length; k += 3) { const t = allIdx[k + 1]; allIdx[k + 1] = allIdx[k + 2]; allIdx[k + 2] = t; }
+  hullGeo.setIndex(allIdx);
+  hullGeo.computeVertexNormals();
+  hullGeo.addGroup(0, idx.length, 0);
+  hullGeo.addGroup(idx.length, bootIdx.length, 1);
+
+  const plate = steelTextures(3);
+  for (const m of [plate.rough, plate.color]) { m.wrapS = m.wrapT = THREE.RepeatWrapping; m.repeat.set(6, 2); }
+  const steel = new THREE.MeshStandardMaterial({ color: srgb(0x7b8d9a), roughness: 0.66, metalness: 0.12,
+    bumpMap: plate.rough, bumpScale: 0.55, side: THREE.DoubleSide, envMapIntensity: 1.2 });
+  const boot = new THREE.MeshStandardMaterial({ color: srgb(0x8c2a1c), roughness: 0.7, metalness: 0.15,
+    bumpMap: plate.rough, bumpScale: 0.55, side: THREE.DoubleSide, envMapIntensity: 1.0 });
+  const hull = new THREE.Mesh(hullGeo, [steel, boot]);
+  hull.castShadow = false; hull.receiveShadow = true;   // self-shadow acne on a curved shell reads as black paint
+
+  const g = new THREE.Group();
+  g.add(hull);
+
+  // ---- deck plate ----
+  const deckShape = [];
+  for (let i = 0; i <= S; i++) { const t = i / S; deckShape.push(new THREE.Vector2((t - 0.5) * L, halfWidth(t, 1))); }
+  const deckGeo = new THREE.BufferGeometry();
+  const dp = [], di = [];
+  for (let i = 0; i <= S; i++) {
+    const t = i / S, w = halfWidth(t, 1) * 0.985, z = (t - 0.5) * L, y = yDeck(t);
+    dp.push(-w, y, z, w, y, z);
+  }
+  for (let i = 0; i < S; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; di.push(a, c, b, b, c, d); }
+  deckGeo.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3));
+  deckGeo.setIndex(di); deckGeo.computeVertexNormals();
+  const deck = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: srgb(0x4c524e), roughness: 0.88, metalness: 0.05, side: THREE.DoubleSide }));
+  deck.receiveShadow = true; g.add(deck);
+
+  // ---- bulwark: a thin wall along the deck edge ----
+  const bw = [], bwi = [];
+  for (let i = 0; i <= S; i++) {
+    const t = i / S, w = halfWidth(t, 1), z = (t - 0.5) * L, y = yDeck(t);
+    bw.push(-w, y, z, -w, y + 1.15, z, w, y, z, w, y + 1.15, z);
+  }
+  for (let i = 0; i < S; i++) {
+    const a = i * 4, b = a + 4;
+    bwi.push(a, a + 1, b, a + 1, b + 1, b);          // port
+    bwi.push(a + 2, b + 2, a + 3, a + 3, b + 2, b + 3); // starboard
+  }
+  const bwGeo = new THREE.BufferGeometry();
+  bwGeo.setAttribute('position', new THREE.Float32BufferAttribute(bw, 3));
+  bwGeo.setIndex(bwi); bwGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(bwGeo, new THREE.MeshStandardMaterial({ color: srgb(0x2f3d47), roughness: 0.66, metalness: 0.3, roughnessMap: plate.rough, side: THREE.DoubleSide })));
+
+  // ---- superstructure ----
+  const house = new THREE.Group();
+  const deckY = yDeck(0.72);
+  const HOUSE_Z = -L * 0.26;
+  const white = new THREE.MeshStandardMaterial({ color: srgb(0xe6e2d6), roughness: 0.52, metalness: 0.08, roughnessMap: plate.rough });
+  const dark = new THREE.MeshStandardMaterial({ color: srgb(0x2b2f33), roughness: 0.5, metalness: 0.35 });
+  const lit = new THREE.MeshStandardMaterial({ color: srgb(0xffd9a0), emissive: srgb(0xffc978), emissiveIntensity: 1.6, roughness: 0.3 });
+  const levels = [{ w: 17, h: 4.6, d: 27, y: 0 }, { w: 16, h: 4.2, d: 23, y: 4.6 }, { w: 20, h: 3.6, d: 13, y: 8.8 }];
+  for (const lv of levels) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(lv.w, lv.h, lv.d), white);
+    m.position.set(0, deckY + lv.y + lv.h / 2, HOUSE_Z); m.castShadow = true; m.receiveShadow = true; house.add(m);
+    const rows = Math.max(2, Math.floor(lv.w / 2.4));
+    for (let i = 0; i < rows; i++) {
+      for (const side of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 0.08), Math.random() < 0.62 ? lit : dark);
+        w.position.set(-lv.w / 2 + 1.2 + i * (lv.w - 2.4) / Math.max(1, rows - 1), deckY + lv.y + lv.h * 0.58, HOUSE_Z + side * (lv.d / 2 + 0.02));
+        house.add(w);
+      }
+    }
+  }
+  g.add(house);
+
+  // ---- containers: corrugated boxes in bays ----
+  const contW = 2.44, contH = 2.59, contL = 12.2;
+  const corrugate = (w, h, l) => {
+    const segs = Math.max(6, Math.round(l / 0.6));
+    const geo = new THREE.BoxGeometry(w, h, l, 1, 1, segs);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (Math.abs(Math.abs(x) - w / 2) < 1e-4) {
+        const rib = Math.round(z / (l / segs));
+        p.setX(i, x + (rib % 2 === 0 ? 0.035 : -0.035) * Math.sign(x));
+      }
+    }
+    p.needsUpdate = true; geo.computeVertexNormals();
+    return geo;
+  };
+  const contGeo = corrugate(contW, contH, contL);
+  const bayStart = HOUSE_Z + 20, bayGap = 13.4;
+  for (let b = 0; b < O.containers.bays; b++) {
+    const z = bayStart + b * bayGap;
+    if (z > L * 0.40) break;
+    for (let r = 0; r < O.containers.rows; r++) {
+      for (let t2 = 0; t2 < O.containers.tiers; t2++) {
+        if (r === 0 && t2 === O.containers.tiers - 1 && b % 3 === 0) continue; // a gap so the stack is not a slab
+        const col = O.containers.colours[(b + r + t2) % O.containers.colours.length];
+        const m = new THREE.Mesh(contGeo, new THREE.MeshStandardMaterial({ color: srgb(col), roughness: 0.78, metalness: 0.12 }));
+        m.position.set((r - (O.containers.rows - 1) / 2) * (contW + 0.12), deckY + contH / 2 + t2 * contH + 0.1, z);
+        m.castShadow = true; m.receiveShadow = true; g.add(m);
+      }
+    }
+  }
+
+  // ---- funnel ----
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, 6.5, 14), new THREE.MeshStandardMaterial({ color: srgb(0x1f2429), roughness: 0.6, metalness: 0.3 }));
+  funnel.position.set(0, deckY + 9.5, -15); funnel.castShadow = true; g.add(funnel);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(2.16, 2.16, 1.1, 14), new THREE.MeshStandardMaterial({ color: srgb(0xc8a24a), roughness: 0.5, metalness: 0.3 }));
+  band.position.set(0, deckY + 11.6, -15); g.add(band);
+
+  // ---- mast + cranes ----
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 13, 8), dark);
+  mast.position.set(0, deckY + 6.5, 6); g.add(mast);
+  for (const side of [-1, 1]) {
+    const crane = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 7, 10), new THREE.MeshStandardMaterial({ color: srgb(0xc9b26a), roughness: 0.6, metalness: 0.25 }));
+    post.position.y = 3.5; crane.add(post);
+    const jib = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 11), new THREE.MeshStandardMaterial({ color: srgb(0xc9b26a), roughness: 0.6, metalness: 0.25 }));
+    jib.position.set(0, 7, -4.6); jib.rotation.x = 0.34; crane.add(jib);
+    crane.position.set(side * 4.2, deckY, 24); g.add(crane);
+  }
+
+  // ---- railings ----
+  const railMat = new THREE.MeshStandardMaterial({ color: srgb(0x3a3f42), roughness: 0.55, metalness: 0.45 });
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= S; i += 3) {
+      const t = i / S, w = halfWidth(t, 1), z = (t - 0.5) * L, y = yDeck(t);
+      if (w < 0.6) continue;
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 5), railMat);
+      st.position.set(side * w * 0.99, y + 1.6, z); g.add(st);
+    }
+  }
+
+  // ---- rust: patches on the hull near the waterline ----
+  const rustMat = new THREE.MeshStandardMaterial({ color: srgb(0x6b3a2a), roughness: 0.95, metalness: 0.02 });
+  for (let i = 0; i < Math.round(18 * O.rust); i++) {
+    const t = 0.08 + Math.random() * 0.84;
+    const w = halfWidth(t, 0.28) + 0.03;
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7 + Math.random() * 1.6, 1.2 + Math.random() * 3.4), rustMat);
+    p.position.set((Math.random() < 0.5 ? -1 : 1) * w, yHull(t, 0.3), (t - 0.5) * L);
+    g.add(p);
+  }
+
+  g.userData.hull = hull;
+  g.userData.hullMats = [steel, boot];
+  g.userData.plate = plate;
+  g.userData.deckY = yDeck;
+  g.userData.halfWidth = halfWidth;
+  return g;
+}
+
+export { srgb };

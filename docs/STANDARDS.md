@@ -115,3 +115,20 @@ That is fine, and it is what makes it feel calm, but it never uses a real move f
 3. The audio is checked for cut sync: every cut within 40 ms of an onset.
 4. Anything that failed is listed in the render report. A check that did not run is listed as
    NOT RUN, never as a pass.
+
+## Module: ship (modules/ship.mjs)
+
+A freighter is not a box with a tower. The silhouette reads by plating, sheer and proportion.
+
+- Hull is lofted from at least 40 cross-sections. Bow taper, stern taper, topsides flare and a
+  narrow keel are separate parameters, so the shape is changed by numbers, not by editing vertices.
+- The shell is one continuous surface. No seams, no interior faces, no gaps at the waterline.
+- Normals face out. A shell whose winding disagrees with its normals renders as black paint no
+  matter how bright the light is; the loft reverses its triangles for this reason.
+- Two-tone paint: boot topping below the waterline, hull paint above, split at the design waterline.
+- Superstructure, funnel and container stack sit in proportion to the hull: deckhouse about a
+  quarter of the length, containers filling the forward deck, funnel above the house.
+- Do not put a roughness map on the hull paint. The procedural steel map drives roughness toward
+  zero and the hull turns into a dark mirror. Bump from the same map, roughness by value.
+- Check: render one frame at 1080x1920 from a three-quarter view and confirm the hull reads as
+  steel, the boot topping is visible at the waterline, and the deck and containers are lit.
