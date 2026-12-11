@@ -11,7 +11,7 @@ const chrome = A.chrome || 'google-chrome';
 fs.mkdirSync(out, {recursive: true});
 if (!A.keep) for (const f of fs.readdirSync(out)) if (f.endsWith('.png')) fs.unlinkSync(path.join(out, f));
 const server = spawn('python3', ['-m', 'http.server', String(httpPort), '--bind', '127.0.0.1'], {cwd: scene, stdio: 'ignore'});
-const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore'});
+const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--window-size=${W + 200},${H + 300}`, 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const kill = () => { try { browser.kill('SIGKILL'); } catch {} try { server.kill('SIGKILL'); } catch {} };
 process.on('exit', kill);

@@ -2,3 +2,5 @@ out/
 node_modules/
 *.mp4
 frames/
+scenes/*/vo/
+scenes/*/audio_bed.wav
