@@ -198,3 +198,14 @@ A freighter is not a box with a tower. The silhouette reads by plating, sheer an
   part of the rhythm rather than an inconsistency.
 - Check: render one frame per shot and confirm the subject is inside the frame, off centre, and lit
   by the intended preset.
+
+## Scale cues
+
+A 120 m hull with no human-scale reference reads as a toy. Every ship shot needs at least one:
+- the ship's name and IMO number on the shell forward, as a decal
+- a draught scale at the stem, numerals one metre apart
+- a run of railing, a ladder, a hatch, or a figure
+- foam that behaves at the right size
+
+Decals are thin planes offset from the shell with polygonOffset and depthWrite off, or they z-fight
+with the hull. Check them from the shot's own camera, not from a hero angle that hides the bow.

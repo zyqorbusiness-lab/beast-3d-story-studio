@@ -42,8 +42,42 @@ function hullPlateTexture(seed = 5) {
   return t;
 }
 
+
+// Hull graphics: the ship's name and a draught scale, drawn into canvases and laid on the shell as
+// thin decals. Without a scale cue a 120 m hull reads as a toy.
+function nameTexture(name, imo) {
+  const W = 1024, H = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#f2f0ea';
+  g.font = 'bold 108px Helvetica, Arial, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText(name, 24, 108);
+  g.font = '46px Helvetica, Arial, sans-serif';
+  g.fillStyle = 'rgba(240,238,232,0.85)';
+  g.fillText(imo, 30, 196);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+function draughtTexture() {
+  const W = 256, H = 1024;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#eceae2';
+  g.font = 'bold 96px Helvetica, Arial, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 1; i <= 9; i++) {
+    const y = H - (i / 10) * H;
+    g.fillText(String(i), W * 0.5, y);
+    g.fillRect(W * 0.1, y - 40, W * 0.22, 6);
+  }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+
 export function buildFreighter(opt = {}) {
   const O = Object.assign({
+    name: 'AJMAN STAR', imo: 'IMO 9734561',
     length: 120, beam: 19, depth: 9.5, stations: 56, sectionPts: 14,
     sheer: 3.2, bowTaper: 2.4, sternTaper: 1.6, flare: 0.45, bowRake: 0.09, bottomWidth: 0.62,
     containers: { bays: 7, rows: 4, tiers: 5, colours: [0x2f5d7a, 0x8c3a2f, 0x3f6b3a, 0xb08a3c, 0x6b6f74] },
@@ -129,6 +163,25 @@ export function buildFreighter(opt = {}) {
 
   const g = new THREE.Group();
   g.add(hull);
+
+  // ---- hull graphics: name forward on the port side, draught scale at the stem ----
+  const decal = (tex, w, h, t, hFrac, sideSign) => {
+    const x = halfWidth(t, hFrac) * sideSign;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7, metalness: 0.05,
+        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(x + sideSign * 0.12, yDeck(t) * hFrac, zAt(t, hFrac));
+    m.rotation.y = sideSign > 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.renderOrder = 2;
+    g.add(m);
+    return m;
+  };
+  const nameTex = nameTexture(O.name || 'AJMAN STAR', O.imo || 'IMO 9734561');
+  const draughtTex = draughtTexture();
+  for (const sideSign of [-1, 1]) {
+    decal(nameTex, 26, 6.5, 0.30, 0.80, sideSign);
+    decal(draughtTex, 3.2, 12.5, 0.045, 0.62, sideSign);
+  }
 
   // ---- deck plate ----
   const deckShape = [];

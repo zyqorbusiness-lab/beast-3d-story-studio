@@ -111,8 +111,13 @@ export function buildOcean(opt = {}) {
 
           // domain-warped noise: filaments and lace instead of round blobs
           vec2 w = vec2(fbm(vXZ * 0.11 + vec2(t * 0.03, 0.0)), fbm(vXZ * 0.11 + vec2(5.2, -t * 0.03)));
-          float field = fbm(vXZ * 0.16 + w * 1.7 + vec2(t * 0.05, -t * 0.03));
-          float lace = smoothstep(0.42, 0.72, field);
+          // two scales: broad lace far away, finer structure up close, blended by camera distance so
+          // close-ups never read as soft blobs and distant water never reads as static
+          float coarse = fbm(vXZ * 0.16 + w * 1.7 + vec2(t * 0.05, -t * 0.03));
+          float fine = fbm(vXZ * 1.05 + w * 0.55 + vec2(t * 0.21, -t * 0.13));
+          float nearW = smoothstep(700.0, 70.0, dist);
+          float field = mix(coarse, coarse * 0.52 + fine * 0.48, nearW);
+          float lace = smoothstep(0.42, 0.70, field);
 
           // crest foam: only on the tops of the swell
           float swell = fbm(vXZ * 0.09 + vec2(t * 0.04, -t * 0.03));
@@ -137,10 +142,12 @@ export function buildOcean(opt = {}) {
           float churn = astern * smoothstep(wWid, wWid * 0.20, abs(across));
           float armW = uShipBeam * 0.28 + (-along) * 0.20;
           float arms = astern * smoothstep(armW * 1.8, armW, abs(abs(across) - (-along) * 0.32));
-          float wake = clamp(churn * 1.0 + arms * 0.7, 0.0, 1.0) * smoothstep(0.24, 0.62, field);
+          // a long, softening trail behind the stern, so the ship leaves something behind it
+          float trail = smoothstep(wWid * 1.25, 0.0, abs(across)) * astern * exp(-(-along) / (uShipLen * 1.1));
+          float wake = clamp(churn * 1.0 + arms * 0.75 + trail * 1.1, 0.0, 1.0) * smoothstep(0.20, 0.58, field);
 
           float f = clamp(crest * 0.75 + ring * 0.70 + bowWave * 0.85 + wake * 0.9, 0.0, 1.0) * fade;
-          col = mix(col, vec3(0.95, 0.96, 0.97) * (0.70 + 0.40 * fres), f);
+          col = mix(col, vec3(0.95, 0.96, 0.97) * (0.70 + 0.40 * fres), clamp(f, 0.0, 0.92));
         }
 
         // aerial perspective: distant water fades into the sky it reflects
