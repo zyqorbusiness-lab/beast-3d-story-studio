@@ -267,3 +267,10 @@ from a low insert, so it collapses to a dark line. Check every new deck object b
 camera it is meant for, not just the model on its own. The station parameter is not obvious either: with
 the bow at -Z, station t = 1 is the stern, so the big empty deck run in the insert is the stern deck,
 not the foredeck.
+
+## The sun is not a sticker
+
+A hard smoothstep disc clipped to white reads as a graphic circle pasted on the sky. Give it an angular
+radius in radians, a soft edge over the last few percent of the radius, limb darkening toward the rim,
+and a halo built from several powers of the dot product so the glow has a tight core and a wide falloff.
+The wide powers are what put light into the haze; the tight ones are what stop the disc looking cut out.

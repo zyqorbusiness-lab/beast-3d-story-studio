@@ -58,9 +58,15 @@ export function buildSky(opt = {}) {
 
         // sun disc and halo, added after the haze so the haze cannot swallow it
         float s = max(dot(d, uSunDir), 0.0);
-        float disc = smoothstep(uSunSize, uSunSize + 0.0006, s);
-        float halo = pow(s, 320.0) * 1.4 + pow(s, 40.0) * 0.35 + pow(s, 6.0) * 0.10;
-        col += uSunColor * (disc * 9.0 + halo) * uSunGain;
+        // angular distance from the sun's centre, in radians, as a fraction of the disc radius
+        float r = sqrt(max(0.0, 2.0 * (1.0 - s)));
+        float discR = sqrt(max(0.0, 2.0 * (1.0 - uSunSize)));
+        float q = r / max(discR, 1e-5);
+        // a real disc is not a sticker: soft edge from the air, and limb darkening toward the rim
+        float disc = smoothstep(1.06, 0.90, q);
+        float limb = pow(max(0.0, 1.0 - 0.85 * q * q), 0.45);
+        float halo = pow(s, 900.0) * 2.2 + pow(s, 120.0) * 0.55 + pow(s, 20.0) * 0.22 + pow(s, 5.0) * 0.11;
+        col += uSunColor * (disc * (1.1 + 2.0 * limb) + halo) * uSunGain;
 
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
