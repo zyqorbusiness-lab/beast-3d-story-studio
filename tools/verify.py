@@ -57,8 +57,8 @@ def main(path):
     for i in range(0, n, 3):
         l, s = lum_sat(buf[i]); L.append(float(l.mean())); S.append(float(s.mean()))
     res = {'shots': len(shots), 'med_shot': st.median(shots) if shots else 0,
-           'p10_shot': float(np.quantiles(shots, n=10)[0]) if len(shots) > 1 else 0,
-           'p90_shot': float(np.quantiles(shots, n=10)[8]) if len(shots) > 1 else 0,
+           'p10_shot': float(np.quantile(shots, 0.1)) if len(shots) > 1 else 0,
+           'p90_shot': float(np.quantile(shots, 0.9)) if len(shots) > 1 else 0,
            'lum': st.mean(L), 'sat': st.mean(S), 'cuts_min': len(cuts) / dur * 60}
     fails = 0
     print(f'{path}: {dur:.1f}s, {len(shots)} shots, {len(cuts)} cuts')

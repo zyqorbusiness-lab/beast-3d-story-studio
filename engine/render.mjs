@@ -5,10 +5,11 @@ import fs from 'node:fs'; import path from 'node:path'; import {spawn, execFileS
 const A = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i+1] && !arr[i+1].startsWith('--') ? arr[i+1] : true]); return a; }, []));
 const scene = path.resolve(A.scene || '.'), out = path.resolve(A.out || 'frames');
 const fps = +(A.fps || 24), dur = +(A.dur || 6), W = +(A.w || 540), H = +(A.h || 960);
+const from = +(A.from || 0), to = A.to ? +A.to : null;
 const port = 9222 + Math.floor(Math.random() * 200), httpPort = 8100 + (port % 500);
 const chrome = A.chrome || 'google-chrome';
 fs.mkdirSync(out, {recursive: true});
-for (const f of fs.readdirSync(out)) if (f.endsWith('.png')) fs.unlinkSync(path.join(out, f));
+if (!A.keep) for (const f of fs.readdirSync(out)) if (f.endsWith('.png')) fs.unlinkSync(path.join(out, f));
 const server = spawn('python3', ['-m', 'http.server', String(httpPort), '--bind', '127.0.0.1'], {cwd: scene, stdio: 'ignore'});
 const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -32,17 +33,17 @@ try {
   const err = await send('Runtime.evaluate', {expression: 'window.__err||""', returnByValue: true});
   const errText = err.result?.result?.value;
   if (!ready || errText) throw new Error(`scene failed: ${errText || 'never set window.READY'}`);
-  const frames = Math.round(fps * dur), t0 = Date.now();
-  for (let f = 0; f < frames; f++) {
+  const total = Math.round(fps * dur), frames = to === null ? total : Math.min(to, total), t0 = Date.now();
+  for (let f = from; f < frames; f++) {
     const t = f / fps;
     const r = await send('Runtime.evaluate', {expression: `window.renderFrame(${t.toFixed(4)})`, awaitPromise: true});
     if (r.result?.exceptionDetails) throw new Error('renderFrame threw at t=' + t);
     const s = await send('Page.captureScreenshot', {format: 'png', fromSurface: true});
     fs.writeFileSync(path.join(out, `f_${String(f).padStart(5, '0')}.png`), Buffer.from(s.result.data, 'base64'));
-    if (f % 48 === 0) process.stdout.write(`\r${f}/${frames}`);
+    if (f % 12 === 0) process.stdout.write(`\r${f}/${frames}`);
   }
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
-  console.log(`\r${frames} frames at ${W}x${H} in ${secs}s (${(frames / secs).toFixed(1)} fps)`);
+  console.log(`\rframes ${from}-${frames - 1} of ${total} at ${W}x${H} in ${secs}s (${((frames - from) / secs).toFixed(1)} fps)`);
   if (!A['no-encode']) {
     const mp4 = path.join(out, '..', `${path.basename(out)}.mp4`);
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', path.join(out, 'f_%05d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'medium', mp4], {stdio: 'inherit'});
