@@ -307,3 +307,6 @@ Water haze was `smoothstep(500, 4200)` at 0.92, which turned everything past hal
 
 ## The inverted band's top edge must not read as a ridge
 The band height wanders on summed sines. Three low frequencies with a dominant 0.10 term gave rounded humps that read as a mountain ridge along the horizon. Five terms from 0.055 down to 0.024 at shorter wavelengths break the edge into small irregular teeth instead. Check: render the shot-6 camera (mirtest frame 120) and confirm no single hump is wider than about a container bay.
+
+## The inverted layer is air, not a mirrored copy
+A mirage's inverted image is seen through a column of hot air: it smears vertically, loses contrast with height and washes toward the sky it stands in. It is not a sharp mirrored copy with an alpha ramp, which reads as a dark ridge along the horizon. The composite now takes five vertical taps whose radius grows with height, washes the inverted sample toward the local sky colour more strongly the higher it goes, and drops its contrast with height. The wash is masked to the pixels where the inverted sample actually differs from the sky, so the sunset behind the band keeps its colour. Check: mirtest frame 120 (shot-6 camera) - the inverted ship should be a pale smeared ghost, and the sky above it should be unchanged in colour.

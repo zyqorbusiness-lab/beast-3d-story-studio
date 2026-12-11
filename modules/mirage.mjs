@@ -58,7 +58,20 @@ const MirageShader = {
         k = clamp(s * 1.15, 0.0, 0.85);
       }
       vec3 base = texture2D(tDiffuse, vUv).rgb;
-      vec3 bent = texture2D(tDiffuse, uv).rgb;
+      // the inverted image is seen through a column of hot air: it smears vertically and loses
+      // contrast with height instead of arriving as a sharp mirrored copy
+      vec3 bent;
+      if (dm > 0.0) {
+        float smear = (0.004 + 0.018 * e) * uMirror;
+        bent = vec3(0.0);
+        for (int i = 0; i < 5; i++) {
+          float o = (float(i) - 2.0) * 0.5;
+          bent += texture2D(tDiffuse, uv + vec2(0.0, o * smear)).rgb;
+        }
+        bent /= 5.0;
+      } else {
+        bent = texture2D(tDiffuse, uv).rgb;
+      }
       vec3 col = mix(base, bent, k);
       // the inverted layer keeps more of its colour than the waterline wash does
       vec3 haze = vec3(0.88, 0.80, 0.71);
@@ -67,8 +80,15 @@ const MirageShader = {
       // the inverted layer is a real image of the ship, not a wash: keep its contrast and let it
       // sit slightly darker than the sky it is standing in, the way a mirage does
       if (dm > 0.0) {
+        // wash the inverted layer toward the sky it is standing in, more of it the higher it goes,
+        // and drop its contrast with height so the top of the band melts into the air
+        // only where the inverted sample actually differs from the sky does the air get to touch it:
+        // washing the whole band would bleach the sunset the band is sitting in
+        float content = smoothstep(0.02, 0.12, length(bent - base));
+        vec3 air = texture2D(tDiffuse, vec2(vUv.x, min(uMirrorY + hgt + 0.03, 0.99))).rgb;
+        col = mix(col, air, (0.16 + 0.34 * e) * k * content);
         float g = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(g), col, 1.18) * 0.93;
+        col = mix(vec3(g), col, mix(1.04, 0.66, e * content)) * mix(0.96, 1.0, e * content);
       }
       // the inversion line itself: a thin bright seam where the two images meet
       float seam = exp(-abs(vUv.y - uMirrorY) / (uBand * 0.45));
