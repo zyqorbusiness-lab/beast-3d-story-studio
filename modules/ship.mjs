@@ -268,6 +268,93 @@ export function buildFreighter(opt = {}) {
     }
   }
 
+
+  // ---- deck clutter: the things a working ship actually carries ----
+  // Sized against the containers: a person is 1.8 m, a bollard is knee height, a ladder rung is
+  // 30 cm apart. Without this a close insert has nothing to read as scale.
+  const deckSteel = new THREE.MeshStandardMaterial({ color: srgb(0x53585c), roughness: 0.62, metalness: 0.45 });
+  const deckRust = new THREE.MeshStandardMaterial({ color: srgb(0x6e4a38), roughness: 0.85, metalness: 0.2 });
+  const zAtT = (t) => zAt(Math.min(0.97, Math.max(0.03, t)), 1);
+
+  // hatch covers: raised coamings forward of the container bays
+  for (let i = 0; i < 3; i++) {
+    const t = 0.90 - i * 0.033;
+    const w = halfWidth(t, 1) * 1.5;
+    const coaming = new THREE.Mesh(new THREE.BoxGeometry(w, 1.05, 9.2), deckSteel);
+    coaming.position.set(0, yAt(t, 1) + 0.52, zAtT(t));
+    coaming.castShadow = true; coaming.receiveShadow = true; g.add(coaming);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.22, 8.6), deckRust);
+    lid.position.set(0, yAt(t, 1) + 1.16, zAtT(t));
+    lid.castShadow = true; g.add(lid);
+  }
+
+  // foremast and breakwater: the tallest things on the foredeck, so they clear the bulwark
+  {
+    const tm = 0.86, wm = halfWidth(tm, 1), zm = zAt(tm, 1), ym = yDeck(tm);
+    const fm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 11, 8), deckSteel);
+    fm.position.set(0, ym + 6.4, zm); fm.castShadow = true; g.add(fm);
+    const yard = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 0.12), deckSteel);
+    yard.position.set(0, ym + 9.6, zm); g.add(yard);
+    const breakw = new THREE.Mesh(new THREE.BoxGeometry(wm * 1.3, 1.5, 0.35), deckSteel);
+    breakw.position.set(0, ym + 0.75, zm - 3.2); breakw.castShadow = true; g.add(breakw);
+  }
+
+  // bollards down both sides, in pairs, at the mooring stations
+  for (const side of [-1, 1]) {
+    for (let i = 4; i < S - 4; i += 9) {
+      const t = i / S, w = halfWidth(t, 1) * 0.93, z = zAt(t, 1), y = yDeck(t);
+      if (w < 0.9) continue;
+      for (const dz of [-0.55, 0.55]) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 0.62, 8), deckSteel);
+        b.position.set(side * w, y + 0.31, z + dz); b.castShadow = true; g.add(b);
+      }
+    }
+  }
+
+  // pipe runs along the deck edge
+  for (const side of [-1, 1]) {
+    for (let i = 6; i < S - 6; i += 2) {
+      const t = i / S, w = halfWidth(t, 1) * 0.80, z = zAt(t, 1), y = yDeck(t);
+      if (w < 1.0) continue;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.9, 6), deckSteel);
+      pipe.rotation.x = Math.PI / 2;
+      pipe.position.set(side * w, y + 0.55, z); g.add(pipe);
+    }
+  }
+
+  // vents and fan housings on the accommodation roof
+  for (let i = 0; i < 5; i++) {
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 1.5, 10), deckSteel);
+    v.position.set(-2.4 + i * 1.2, deckY + 11.4, HOUSE_Z - 1.4); v.castShadow = true; g.add(v);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.16, 10), dark);
+    cap.position.set(-2.4 + i * 1.2, deckY + 12.2, HOUSE_Z - 1.4); g.add(cap);
+  }
+
+  // access ladders: two rails and real rungs, 30 cm apart
+  for (const side of [-1, 1]) {
+    const lx = side * 3.1, lz = HOUSE_Z + 3.4;
+    for (const dx of [-0.28, 0.28]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 9.0, 0.07), deckSteel);
+      rail.position.set(lx + dx, deckY + 4.5, lz); g.add(rail);
+    }
+    for (let r = 0; r < 28; r++) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.05), deckSteel);
+      rung.position.set(lx, deckY + 0.45 + r * 0.30, lz); g.add(rung);
+    }
+  }
+
+  // deck cargo that is not a container: a drum, a coil, a stack of crates
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 12), deckRust);
+  drum.position.set(2.6, deckY + 0.75, HOUSE_Z + 12.5); drum.castShadow = true; g.add(drum);
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.42, 8, 20), deckSteel);
+  coil.rotation.x = Math.PI / 2; coil.position.set(-3.0, deckY + 0.45, HOUSE_Z + 12.5);
+  coil.castShadow = true; g.add(coil);
+  for (let i = 0; i < 3; i++) {
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.2), deckRust);
+    crate.position.set(0.4 + i * 0.2, deckY + 0.6 + i * 1.2, HOUSE_Z + 16.5);
+    crate.rotation.y = 0.1 * i; crate.castShadow = true; g.add(crate);
+  }
+
   // ---- funnel ----
   const funnel = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, 6.5, 14), new THREE.MeshStandardMaterial({ color: srgb(0x1f2429), roughness: 0.6, metalness: 0.3 }));
   funnel.position.set(0, deckY + 9.5, -15); funnel.castShadow = true; g.add(funnel);

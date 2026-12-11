@@ -258,3 +258,12 @@ compile, and the water simply disappears while everything else still renders.
 The short has to fit in 16 MB. Detail costs bits: the v1 water encoded to 8.9 MB at crf 27, and the
 same cut with real chop came to 18.5 MB at the same setting, over budget. crf 29 lands at 13.7 MB,
 crf 30 at 11.9 MB. Measure the actual file every time; do not assume the last setting still fits.
+
+## Where deck detail actually reads
+
+Deck clutter is only worth building if the shot camera can see it. Two things kill it silently: the
+bulwark hides anything under about 1.5 m from a camera near deck height, and the deck itself is edge-on
+from a low insert, so it collapses to a dark line. Check every new deck object by rendering the insert
+camera it is meant for, not just the model on its own. The station parameter is not obvious either: with
+the bow at -Z, station t = 1 is the stern, so the big empty deck run in the insert is the stern deck,
+not the foredeck.
