@@ -35,7 +35,8 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 // from, to, look, fov, mirage start, mirage end
 const SHOTS=[
   // one shot only: the shot-6 camera at full mirage, held at t=0 so a single-frame render is reliable
-  {t0:0.0, t1:10.0, from:V(-430,7.5,430), to:V(-420,7.6,420), look:V(0,15,-40), fov:11.5, mirA:0.95, mirB:0.95, seed:6},
+  {t0:0.0, t1:5.0, from:V(430,9,300), to:V(404,9.4,276), look:V(-40,10,-140), fov:15, mirA:0.25, mirB:0.25, seed:3},
+  {t0:5.0, t1:10.0, from:V(-430,7.5,430), to:V(-420,7.6,420), look:V(0,15,-40), fov:11.5, mirA:1.0, mirB:0.95, seed:6},
 ];
 const shots=SHOTS.map(s=>({t0:s.t0,t1:s.t1,from:s.from,to:s.to,lookFrom:s.look,lookTo:s.look, fov:s.fov, seed:s.seed, driftScale:s.fov>20?14:5}));
 

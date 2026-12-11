@@ -301,3 +301,9 @@ warm-up state is missing and the frame comes back wrong in ways that look like y
 from frame 0, or judge the change in a full pass. A dedicated one-shot scene that holds the camera you
 care about at t = 0 (scenes/mirtest) makes a shader change testable in four seconds. Two frame-0 renders
 of the same scene differ by a mean of 0.07/255, which is noise, so frame-0 comparisons are trustworthy.
+
+## Aerial haze starts at the middle distance, not at the ship
+Water haze was `smoothstep(500, 4200)` at 0.92, which turned everything past half a kilometre into one pale grey band where the sea met the sky, and the widest shots went flat. It is now `smoothstep(900, 6000)` at 0.85: the near and middle water keep their own colour and chop, and the horizon still washes out. Check: render the shot-3 camera (mirtest frame 0) and confirm texture survives at roughly twice the subject's distance.
+
+## The inverted band's top edge must not read as a ridge
+The band height wanders on summed sines. Three low frequencies with a dominant 0.10 term gave rounded humps that read as a mountain ridge along the horizon. Five terms from 0.055 down to 0.024 at shorter wavelengths break the edge into small irregular teeth instead. Check: render the shot-6 camera (mirtest frame 120) and confirm no single hump is wider than about a container bay.

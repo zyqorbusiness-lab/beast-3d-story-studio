@@ -167,8 +167,10 @@ export function buildOcean(opt = {}) {
 
         // aerial perspective: distant water fades into the sky it reflects
         float dcam = length(cameraPosition - vWorld);
-        float haze = smoothstep(500.0, 4200.0, dcam);
-        col = mix(col, skyColor(normalize(vWorld - cameraPosition)), haze * 0.92);
+        float haze = smoothstep(900.0, 6000.0, dcam);
+        // keep the water's own colour and texture out to the middle distance: a haze that starts at
+        // 500 m turns every wide shot into a flat grey band where the sea meets the sky
+        col = mix(col, skyColor(normalize(vWorld - cameraPosition)), haze * 0.85);
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
