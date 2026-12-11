@@ -290,13 +290,36 @@ export function buildFreighter(opt = {}) {
 
   // foremast and breakwater: the tallest things on the foredeck, so they clear the bulwark
   {
-    const tm = 0.86, wm = halfWidth(tm, 1), zm = zAt(tm, 1), ym = yDeck(tm);
+    const tm = 0.135, wm = halfWidth(tm, 1), zm = zAt(tm, 1), ym = yDeck(tm);
     const fm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 11, 8), deckSteel);
     fm.position.set(0, ym + 6.4, zm); fm.castShadow = true; g.add(fm);
     const yard = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 0.12), deckSteel);
     yard.position.set(0, ym + 9.6, zm); g.add(yard);
     const breakw = new THREE.Mesh(new THREE.BoxGeometry(wm * 1.3, 1.5, 0.35), deckSteel);
     breakw.position.set(0, ym + 0.75, zm - 3.2); breakw.castShadow = true; g.add(breakw);
+  }
+
+  // big shapes that read at distance: a deck crane on the bow deck, a lifeboat on its davits.
+  // Anything under about 3 m is invisible from 300 m, which is where the cut's cameras sit.
+  {
+    const tc = 0.10, zc = zAt(tc, 1), yc = yDeck(tc);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.8, 2.2, 12), deckSteel);
+    base.position.set(3.2, yc + 1.1, zc); base.castShadow = true; g.add(base);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 8.5, 10), deckRust);
+    post.position.set(3.2, yc + 6.4, zc); post.castShadow = true; g.add(post);
+    const jib = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 13), deckRust);
+    jib.position.set(3.2, yc + 10.4, zc - 5.0); jib.rotation.x = 0.30; jib.castShadow = true; g.add(jib);
+    const hook = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), dark);
+    hook.position.set(3.2, yc + 8.2, zc - 10.6); g.add(hook);
+
+    const tb = 0.30, zb = zAt(tb, 1), yb = yDeck(tb), wb = halfWidth(tb, 1);
+    for (const side of [-1, 1]) {
+      const boat = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 5.0, 6, 12), new THREE.MeshStandardMaterial({ color: srgb(0xd8892a), roughness: 0.7, metalness: 0.1 }));
+      boat.rotation.z = Math.PI / 2; boat.rotation.y = Math.PI / 2;
+      boat.position.set(side * (wb - 1.6), yb + 3.2, zb); boat.castShadow = true; g.add(boat);
+      const davit = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.4, 0.35), deckSteel);
+      davit.position.set(side * (wb - 0.9), yb + 1.7, zb); g.add(davit);
+    }
   }
 
   // bollards down both sides, in pairs, at the mooring stations

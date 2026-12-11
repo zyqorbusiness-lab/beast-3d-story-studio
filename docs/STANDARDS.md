@@ -274,3 +274,11 @@ A hard smoothstep disc clipped to white reads as a graphic circle pasted on the 
 radius in radians, a soft edge over the last few percent of the radius, limb darkening toward the rim,
 and a halo built from several powers of the dot product so the glow has a tight core and a wide falloff.
 The wide powers are what put light into the haze; the tight ones are what stop the disc looking cut out.
+
+## Detail has a viewing distance
+
+A 1 m bollard is about 7 pixels from 130 m and nothing at all from 300 m, which is where this cut's
+cameras sit. Deck detail is only worth building at the scale of the shot that will see it: a deck crane
+with a 13 m jib reads at 300 m, a lifeboat reads at 130 m, a ladder rung reads only in a close insert.
+Place it where the camera looks, too. A probe object of known size at the intended station, rendered
+through the intended camera, answers in one frame what guesswork does not.
