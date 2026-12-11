@@ -209,3 +209,12 @@ A 120 m hull with no human-scale reference reads as a toy. Every ship shot needs
 
 Decals are thin planes offset from the shell with polygonOffset and depthWrite off, or they z-fight
 with the hull. Check them from the shot's own camera, not from a hero angle that hides the bow.
+
+## Hero camera
+
+A high hero angle makes a ship look like a model on a table. Put the camera 6-10 m above the water,
+200-300 m out, on a 25-27 degree lens, and let the horizon sit on the ship's waterline. The hull then
+sits in the sea instead of on it, and the swell gives the foreground something to do.
+
+Too close is worse than too far: at 190 m on a 27 degree lens the bow runs off the left edge and the
+frame becomes a wall of containers.

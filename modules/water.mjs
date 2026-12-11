@@ -15,7 +15,7 @@ export function buildOcean(opt = {}) {
   const O = Object.assign({
     size: 6000, segs: 600,
     // amplitude (m), wavelength (m), direction (radians)
-    waveA: [0.62, 0.34, 0.20, 0.12], waveL: [210, 121, 71, 43], waveDir: [0.15, 0.62, -0.42, 1.05],
+    waveA: [2.35, 0.58, 0.30, 0.15], waveL: [235, 121, 71, 43], waveDir: [0.15, 0.62, -0.42, 1.05],
     speed: 1.0, deep: 0x0a2c3e, shallow: 0x1f6f86, skyLow: 0xffcda4, skyHigh: 0x8fb6d8,
     sunDir: new THREE.Vector3(-0.55, 0.34, 0.76).normalize(), sunColor: 0xffd2a6, foam: true,
   }, opt);

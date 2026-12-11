@@ -40,7 +40,7 @@ export function buildShotRig(camera, shots, opt = {}) {
 // Camera setups as functions of the subject, so a different ship or a different scene still frames.
 export const CAMERAS = {
   // hero: long lens, subject pushed to the left third, sky above, water below
-  hero: (c = [0, 10, 0]) => ({ from: new THREE.Vector3(c[0] - 400, c[1] + 120, c[2] + 300), lookTo: new THREE.Vector3(c[0] + 6, c[1] + 26, c[2]), fov: 28 }),
+  hero: (c = [0, 10, 0]) => ({ from: new THREE.Vector3(c[0] - 300, c[1] + 8, c[2] + 232), lookTo: new THREE.Vector3(c[0] + 20, c[1] + 21, c[2]), fov: 26 }),
   // lowWater: camera just above the swell, ship against the sun, horizon in the upper third
   lowWater: (c = [0, 10, 0]) => ({ from: new THREE.Vector3(c[0] - 190, c[1] - 3, c[2] + 215), lookTo: new THREE.Vector3(c[0] + 34, c[1] + 30, c[2]), fov: 30 }),
   // detail: hull and deckhouse insert from outside the hull, not from inside the container stack

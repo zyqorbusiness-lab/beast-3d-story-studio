@@ -23,7 +23,7 @@ const env=buildStudioEnv(r);
 const scene=new THREE.Scene(); scene.environment=env;
 // aerial perspective: the hull picks up the horizon colour with distance, same tint the ocean shader hazes to
 scene.fog=new THREE.Fog(new THREE.Color(0xf8c894), 240, 3000);
-const sunV=new THREE.Vector3(0.55,0.032,-0.83).normalize();
+const sunV=new THREE.Vector3(0.52,0.082,-0.85).normalize();
 const sky=buildSky({sunDir:sunV,zenith:0x24486e,mid:0x9fb0bd,horizon:0xf8c894,cloudCover:0.62}); scene.add(sky.mesh);
 const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf8c894,skyHigh:0x8fb2cf,deep:0x08202e,shallow:0x1a5d75}); scene.add(ocean.mesh);
 const rig=buildLightRig(scene,{preset:'backlit',sunDir:sunV,target:new THREE.Vector3(0,12,-40),radius:170});
