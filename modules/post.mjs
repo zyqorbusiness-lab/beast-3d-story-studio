@@ -59,6 +59,7 @@ export function buildComposer(renderer, scene, camera, opt = {}) {
   const O = Object.assign({ w: 1080, h: 1920, bloom: 0.30, bloomRadius: 0.72, bloomThreshold: 0.86 }, opt);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  for (const p of (opt.prePasses || [])) composer.addPass(p);
   const bloom = new UnrealBloomPass(new THREE.Vector2(O.w, O.h), O.bloom, O.bloomRadius, O.bloomThreshold);
   composer.addPass(bloom);
   const grade = new ShaderPass(GradeShader);

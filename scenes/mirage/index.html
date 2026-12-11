@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/engine/three.module.js","three/addons/":"/engine/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {buildFreighter, srgb} from '/modules/ship.mjs';
+import {buildOcean} from '/modules/water.mjs';
+import {buildStudioEnv} from '/modules/env.mjs';
+import {buildSky} from '/modules/sky.mjs';
+import {buildComposer} from '/modules/post.mjs';
+import {buildLightRig} from '/modules/light.mjs';
+import {buildShotRig, CAMERAS} from '/modules/shot.mjs';
+import {buildMirage, horizonUv} from '/modules/mirage.mjs';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+try{
+const W=1080,H=1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0;
+document.body.appendChild(r.domElement);
+const env=buildStudioEnv(r);
+const scene=new THREE.Scene(); scene.environment=env;
+// aerial perspective: the hull picks up the horizon colour with distance, same tint the ocean shader hazes to
+scene.fog=new THREE.Fog(new THREE.Color(0xf8c894), 240, 3000);
+const sunV=new THREE.Vector3(0.52,0.082,-0.85).normalize();
+const sky=buildSky({sunDir:sunV,zenith:0x24486e,mid:0x9fb0bd,horizon:0xf8c894,cloudCover:0.62}); scene.add(sky.mesh);
+const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf8c894,skyHigh:0x8fb2cf,deep:0x08202e,shallow:0x1a5d75}); scene.add(ocean.mesh);
+const rigBack=buildLightRig(scene,{preset:'backlit',sunDir:sunV,target:new THREE.Vector3(0,12,-40),radius:170});
+const rigSide=buildLightRig(scene,{preset:'sidelit',sunDir:sunV,target:new THREE.Vector3(0,12,-40),radius:170});
+const sideSun=new THREE.Vector3(-0.62,0.30,0.42).normalize();
+const hero=CAMERAS.hero([0,10,-40]), low=CAMERAS.lowWater([0,10,-40]), det=CAMERAS.detail([0,10,-40]);
+const shots=[
+  {t0:0, t1:8.4, from:hero.from, to:hero.from.clone().add(new THREE.Vector3(26,-7,-26)), lookFrom:hero.lookTo, lookTo:hero.lookTo, fov:26, seed:1, driftScale:22},
+];
+
+const ship=buildFreighter({length:120,beam:19,depth:9.5});
+ship.position.set(0,0,-40); ship.rotation.y=0.35; scene.add(ship);
+const rig0=null;
+const cam=new THREE.PerspectiveCamera(30,W/H,0.5,20000);
+const rig=buildShotRig(cam,shots,{drift:1.0});
+const mirage=buildMirage();
+const post=buildComposer(r,scene,cam,{w:W,h:H,bloom:0.34,bloomRadius:0.74,bloomThreshold:0.84,prePasses:[mirage.pass]});
+window.renderFrame=(t)=>{
+  ocean.update(t, ship.position, cam.position, ship.rotation.y + Math.PI); sky.update(t);
+  ship.position.y = ocean.heightAt(0,-40,t)*0.6;
+  ship.rotation.z = Math.sin(t*0.7)*0.008;
+  const shot=rig.at(t);
+  const isInsert = false;
+  const setRig=(r,on)=>{ [r.key,r.rim,r.fill,r.bounce,r.hemi].forEach(l=>{ l.visible=on; }); };
+  setRig(rigBack,!isInsert); setRig(rigSide,isInsert);
+  rigSide.update(sideSun); rigBack.update(sunV);
+  ocean.uniforms.uSunDir.value.copy(isInsert?sideSun:sunV);
+  sky.uniforms.uSunDir.value.copy(isInsert?sideSun:sunV);
+  mirage.update(t, horizonUv(cam), 1.0);
+  post.render(t); return true;
+};
+window.renderFrame(0); window.READY=true;
+}catch(e){window.__err=e.message+' @ '+(e.stack||'').split('\n')[1]; window.READY=true;}
+</script></body></html>
