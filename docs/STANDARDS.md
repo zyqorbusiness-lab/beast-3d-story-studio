@@ -252,3 +252,9 @@ you are looking along the surface.
 Two traps: fade the chop hard with distance or it moires into rings on the mid-field, and never name a
 GLSL variable `patch`. It is a reserved word in the shader language, the material silently fails to
 compile, and the water simply disappears while everything else still renders.
+
+## Encoding budget
+
+The short has to fit in 16 MB. Detail costs bits: the v1 water encoded to 8.9 MB at crf 27, and the
+same cut with real chop came to 18.5 MB at the same setting, over budget. crf 29 lands at 13.7 MB,
+crf 30 at 11.9 MB. Measure the actual file every time; do not assume the last setting still fits.
