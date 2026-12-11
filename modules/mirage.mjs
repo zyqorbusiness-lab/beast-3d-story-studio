@@ -11,37 +11,49 @@ const MirageShader = {
     uTime: { value: 0 },
     uHorizon: { value: 0.42 },
     uAmount: { value: 1.0 },
-    uBand: { value: 0.020 },
-    uMirror: { value: 1.0 },
+    uBand: { value: 0.013 },
+    uMirror: { value: 0.62 },
     uCompress: { value: 0.12 },
+    uMirrorY: { value: 0.55 },   // line the inverted image is mirrored about (top of the subject)
     uShimmer: { value: 0.0009 },
-    uHaze: { value: 0.55 },
+    uHaze: { value: 0.42 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse;
-    uniform float uTime, uHorizon, uAmount, uBand, uMirror, uCompress, uShimmer, uHaze;
+    uniform float uTime, uHorizon, uAmount, uBand, uMirror, uCompress, uShimmer, uHaze, uMirrorY;
     varying vec2 vUv;
     void main(){
-      float d = vUv.y - uHorizon;
-      float s = exp(-abs(d) / uBand) * uAmount;
+      // the hot layer is not a ruler: its edges wander with the air
+      float wob = (sin(vUv.x * 9.0 + uTime * 0.9) * 0.5 + sin(vUv.x * 23.0 - uTime * 1.4) * 0.3
+                 + sin(vUv.x * 51.0 + uTime * 2.1) * 0.2) * uBand * 0.55;
+      float d = vUv.y - (uHorizon + wob);
+      float s = exp(-abs(d) / uBand) * uAmount;   // strength right at the waterline
+      float dm = vUv.y - uMirrorY;
+      float sm = exp(-max(dm, 0.0) / (uBand * 9.0)) * uAmount;  // strength of the inverted layer
+
       vec2 uv = vUv;
       float w = sin(vUv.y * 260.0 + uTime * 2.3) * 0.6 + sin(vUv.y * 91.0 - uTime * 1.7) * 0.4;
-      uv.x += w * uShimmer * s;
-      if (d > 0.0) {
-        // above the line: an inverted copy of what sits below it, lifted over the water
-        float src = uHorizon - (vUv.y - uHorizon) * uMirror;
-        uv.y = mix(vUv.y, src, clamp(s * 1.25, 0.0, 0.85));
+      uv.x += w * uShimmer * max(s, sm);
+
+      float k;
+      if (dm > 0.0) {
+        // above the subject: an inverted copy of it, mirrored about its own top edge
+        uv.y = mix(vUv.y, uMirrorY - dm * uMirror, clamp(sm * 1.1, 0.0, 0.72));
+        k = clamp(sm * 1.1, 0.0, 0.72);
       } else {
-        // below the line: the wet air washes out the waterline, so the hull loses contact with the sea
+        // at the waterline: the wet air washes the hull out of contact with the sea
         uv.y = vUv.y + uCompress * s * uBand;
+        k = clamp(s * 1.15, 0.0, 0.85);
       }
       vec3 base = texture2D(tDiffuse, vUv).rgb;
       vec3 bent = texture2D(tDiffuse, uv).rgb;
-      float k = clamp(s * 0.85, 0.0, 0.72);
       vec3 col = mix(base, bent, k);
-      vec3 haze = vec3(0.86, 0.78, 0.70);
+      vec3 haze = vec3(0.88, 0.80, 0.71);
       col = mix(col, mix(col, haze, 0.55), k * uHaze);
+      // the inversion line itself: a thin bright seam where the two images meet
+      float seam = exp(-abs(vUv.y - uMirrorY) / (uBand * 0.45));
+      col += vec3(0.10, 0.085, 0.06) * seam * uAmount;
       gl_FragColor = vec4(col, 1.0);
     }`,
 };
@@ -51,10 +63,11 @@ export function buildMirage() {
   return {
     pass,
     uniforms: pass.uniforms,
-    update(t, horizon, amount) {
+    update(t, horizon, amount, mirrorY) {
       pass.uniforms.uTime.value = t;
       if (horizon !== undefined) pass.uniforms.uHorizon.value = horizon;
       if (amount !== undefined) pass.uniforms.uAmount.value = amount;
+      if (mirrorY !== undefined) pass.uniforms.uMirrorY.value = mirrorY;
     },
   };
 }
@@ -66,4 +79,10 @@ export function horizonUv(camera) {
   fwd.normalize().multiplyScalar(200000).add(camera.position);
   fwd.project(camera);
   return (fwd.y + 1) * 0.5;
+}
+
+// Screen height of a world point, for anchoring the inversion at the subject's own top edge.
+export function projectUvY(camera, p) {
+  const v = p.clone().project(camera);
+  return (v.y + 1) * 0.5;
 }

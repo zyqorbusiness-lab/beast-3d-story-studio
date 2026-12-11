@@ -9,7 +9,7 @@ import {buildSky} from '/modules/sky.mjs';
 import {buildComposer} from '/modules/post.mjs';
 import {buildLightRig} from '/modules/light.mjs';
 import {buildShotRig, CAMERAS} from '/modules/shot.mjs';
-import {buildMirage, horizonUv} from '/modules/mirage.mjs';
+import {buildMirage, horizonUv, projectUvY} from '/modules/mirage.mjs';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -24,7 +24,7 @@ document.body.appendChild(r.domElement);
 const env=buildStudioEnv(r);
 const scene=new THREE.Scene(); scene.environment=env;
 // aerial perspective: the hull picks up the horizon colour with distance, same tint the ocean shader hazes to
-scene.fog=new THREE.Fog(new THREE.Color(0xf8c894), 240, 3000);
+scene.fog=new THREE.Fog(new THREE.Color(0xf8c894), 900, 14000);
 const sunV=new THREE.Vector3(0.52,0.082,-0.85).normalize();
 const sky=buildSky({sunDir:sunV,zenith:0x24486e,mid:0x9fb0bd,horizon:0xf8c894,cloudCover:0.62}); scene.add(sky.mesh);
 const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf8c894,skyHigh:0x8fb2cf,deep:0x08202e,shallow:0x1a5d75}); scene.add(ocean.mesh);
@@ -54,7 +54,9 @@ window.renderFrame=(t)=>{
   rigSide.update(sideSun); rigBack.update(sunV);
   ocean.uniforms.uSunDir.value.copy(isInsert?sideSun:sunV);
   sky.uniforms.uSunDir.value.copy(isInsert?sideSun:sunV);
-  mirage.update(t, horizonUv(cam), 1.0);
+  const bb = new THREE.Box3().setFromObject(ship);
+  const shipTop = new THREE.Vector3(ship.position.x, bb.max.y, ship.position.z);
+  mirage.update(t, horizonUv(cam), 1.0, projectUvY(cam, shipTop));
   post.render(t); return true;
 };
 window.renderFrame(0); window.READY=true;

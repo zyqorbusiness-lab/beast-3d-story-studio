@@ -230,3 +230,13 @@ and there is no room for a band, so the ship doubles over itself and reads as a 
 needs 1-1.3 km on a long lens (10-12 degrees), the ship small in frame, the true waterline on the
 horizon, and a thin band. Then the hull loses contact with the sea and the inverted image sits above
 it the way it does in the reference footage.
+
+The inversion is mirrored about the subject's own top edge, computed from its bounding box, not about
+the horizon. Mirroring about the horizon puts the inverted copy over the hull and reads as a double
+exposure. Squash the copy (0.6-0.7) and haze it: a real inverted image is dimmer and softer than the
+object. Give the two images a thin bright seam where they meet.
+
+## Publishing
+
+Archives sent to main must contain .git. A tree-only zip loses the commit identity and the push agent
+has to recommit under its own name, which changes the SHA.
