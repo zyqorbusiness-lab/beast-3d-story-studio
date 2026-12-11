@@ -36,11 +36,6 @@ export function buildSky(opt = {}) {
           ? mix(mix(uHorizon, uMid, smoothstep(0.0, 0.22, y)), uZenith, smoothstep(0.15, 0.75, y))
           : mix(uHorizon, uGround, smoothstep(0.0, -0.12, y));
 
-        // sun disc and halo
-        float s = max(dot(d, uSunDir), 0.0);
-        float disc = smoothstep(uSunSize, uSunSize + 0.00035, s);
-        float halo = pow(s, 220.0) * 0.9 + pow(s, 14.0) * 0.22 + pow(s, 3.0) * 0.06;
-        col += uSunColor * (disc * 7.0 + halo);
 
         // cloud deck: project the view direction onto a plane above the camera
         if (y > 0.004) {
@@ -60,6 +55,12 @@ export function buildSky(opt = {}) {
         // horizon haze: swallow the waterline
         float haze = smoothstep(0.055, -0.005, y) * smoothstep(-0.10, 0.0, y);
         col = mix(col, uHorizon * 1.02, clamp(haze, 0.0, 1.0) * 0.9);
+
+        // sun disc and halo, added after the haze so the haze cannot swallow it
+        float s = max(dot(d, uSunDir), 0.0);
+        float disc = smoothstep(uSunSize, uSunSize + 0.0006, s);
+        float halo = pow(s, 320.0) * 1.4 + pow(s, 40.0) * 0.35 + pow(s, 6.0) * 0.10;
+        col += uSunColor * (disc * 9.0 + halo);
 
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>

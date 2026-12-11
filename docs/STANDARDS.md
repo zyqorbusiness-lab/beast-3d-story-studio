@@ -132,3 +132,28 @@ A freighter is not a box with a tower. The silhouette reads by plating, sheer an
   zero and the hull turns into a dark mirror. Bump from the same map, roughness by value.
 - Check: render one frame at 1080x1920 from a three-quarter view and confirm the hull reads as
   steel, the boot topping is visible at the waterline, and the deck and containers are lit.
+
+## Module: sky (modules/sky.mjs)
+
+- Gradient dome with at least three stops, warm at the horizon. A single two-colour lerp reads as a
+  render, not a sky.
+- Sun disc and halo are added after the horizon haze. Drawn before, the haze mixes over the disc and
+  the sun disappears exactly where it matters most.
+- The cloud deck is a procedural fbm projected onto a plane above the camera, faded out near the
+  horizon so clouds never glue themselves to the waterline.
+- The horizon haze colour must equal the ocean shader's haze colour. Two different values draw a
+  visible seam along the waterline.
+- The sky sphere must sit inside the camera's far plane. A dome beyond the far plane is clipped and
+  silently leaves the gradient flat.
+- Check: render one frame and confirm the horizon has no seam, and that a sun disc is present when
+  the sun is inside the frame.
+
+## Module: water (modules/water.mjs)
+
+- Gerstner waves in the vertex shader with analytic normals, plus per-pixel detail normals. Vertex
+  normals alone facet into bright stripes at the camera's grazing angles.
+- Foam collar is an ellipse along the ship's own axes, not a circle around its centre.
+- The ship's forward axis matters: the wake is drawn astern of the heading. Get the sign wrong and
+  the wake runs ahead of the bow, which looks absurd but is easy to miss in a still.
+- Foam needs at least two noise scales and a distance fade, or it reads as speckle at phone size.
+- Aerial haze toward the horizon must match the sky module's horizon colour.

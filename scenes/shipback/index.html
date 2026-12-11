@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/engine/three.module.js","three/addons/":"/engine/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {buildFreighter, srgb} from '/modules/ship.mjs';
+import {buildOcean} from '/modules/water.mjs';
+import {buildStudioEnv} from '/modules/env.mjs';
+import {buildSky} from '/modules/sky.mjs';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+try{
+const W=1080,H=1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0;
+document.body.appendChild(r.domElement);
+const env=buildStudioEnv(r);
+const scene=new THREE.Scene(); scene.environment=env;
+// aerial perspective: the hull picks up the horizon colour with distance, same tint the ocean shader hazes to
+scene.fog=new THREE.Fog(new THREE.Color(0xf8c894), 240, 3000);
+const sunV=new THREE.Vector3(0.55,0.115,-0.83).normalize();
+const sky=buildSky({sunDir:sunV,zenith:0x24486e,mid:0x9fb0bd,horizon:0xf8c894,cloudCover:0.62}); scene.add(sky.mesh);
+const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf8c894,skyHigh:0x8fb2cf,deep:0x08202e,shallow:0x1a5d75}); scene.add(ocean.mesh);
+const key=new THREE.DirectionalLight(srgb(0xffd0a0),3.4); key.position.set(140,30,-210); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048); key.shadow.normalBias=1.5; key.shadow.bias=-0.0005; const sc=key.shadow.camera; sc.near=1; sc.far=700; sc.left=-140; sc.right=140; sc.top=140; sc.bottom=-140; scene.add(key);
+scene.add(new THREE.HemisphereLight(srgb(0xa8c8ee),srgb(0x3f4a44),0.9));
+const fill=new THREE.DirectionalLight(srgb(0x9ec4e8),1.5); fill.position.set(-150,80,150); scene.add(fill);
+const ship=buildFreighter({length:120,beam:19,depth:9.5});
+ship.position.set(0,0,-40); ship.rotation.y=0.35; scene.add(ship);
+const cam=new THREE.PerspectiveCamera(30,W/H,0.5,20000);
+const composer=new EffectComposer(r);
+composer.addPass(new RenderPass(scene,cam));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),0.28,0.7,0.9));
+composer.addPass(new OutputPass());
+window.renderFrame=(t)=>{
+  ocean.update(t, ship.position, cam.position, ship.rotation.y + Math.PI);  // bow is at -Z sky.update(t);
+  ship.position.y = ocean.heightAt(0,-40,t)*0.6;
+  ship.rotation.z = Math.sin(t*0.7)*0.008;
+  const a=0.9+t*0.02;
+  cam.position.set(-470*Math.cos(a), 128, -40+470*Math.sin(a));
+  cam.lookAt(0,16,-40);
+  composer.render(); return true;
+};
+window.renderFrame(0); window.READY=true;
+}catch(e){window.__err=e.message+' @ '+(e.stack||'').split('\n')[1]; window.READY=true;}
+</script></body></html>

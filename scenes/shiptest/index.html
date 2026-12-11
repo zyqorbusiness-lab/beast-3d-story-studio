@@ -19,6 +19,8 @@ r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0;
 document.body.appendChild(r.domElement);
 const env=buildStudioEnv(r);
 const scene=new THREE.Scene(); scene.environment=env;
+// aerial perspective: the hull picks up the horizon colour with distance, same tint the ocean shader hazes to
+scene.fog=new THREE.Fog(new THREE.Color(0xf3cba0), 260, 3400);
 const sunV=new THREE.Vector3(-0.62,0.30,0.42).normalize();
 const sky=buildSky({sunDir:sunV,zenith:0x2f6fa4,mid:0x7fb0cf,horizon:0xf3cba0}); scene.add(sky.mesh);
 const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf3cba0,skyHigh:0x7fb0cf}); scene.add(ocean.mesh);

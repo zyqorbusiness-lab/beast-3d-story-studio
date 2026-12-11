@@ -5,11 +5,47 @@ import * as THREE from 'three';
 import {steelTextures} from './textures.mjs';
 
 const srgb = h => new THREE.Color(h).convertSRGBToLinear();
+const smooth01 = x => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+
+// Hull plating: horizontal strakes, vertical butt welds, pitting and streaks, drawn into a canvas
+// and used as a bump map. The uv of the lofted shell is (station, height), so lines drawn along u
+// at constant v land as strakes running the length of the ship.
+function hullPlateTexture(seed = 5) {
+  const S = 1024;
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, S, S);
+  let r = seed;
+  const rnd = () => { r = (r * 1664525 + 1013904223) % 4294967296; return r / 4294967296; };
+  const strakes = 14;
+  for (let i = 0; i <= strakes; i++) {
+    const y = (i / strakes) * S;
+    g.strokeStyle = 'rgba(40,40,40,0.85)'; g.lineWidth = 3.0;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke();
+    g.strokeStyle = 'rgba(215,215,215,0.35)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(0, y + 2.4); g.lineTo(S, y + 2.4); g.stroke();
+  }
+  const butts = 26;
+  for (let i = 0; i <= butts; i++) {
+    const x = (i / butts) * S + (rnd() - 0.5) * 6;
+    g.strokeStyle = 'rgba(60,60,60,0.55)'; g.lineWidth = 2.0;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke();
+  }
+  for (let i = 0; i < 2400; i++) {           // pitting and streaks
+    const x = rnd() * S, y = rnd() * S, w = 1 + rnd() * 3, h = 2 + rnd() * 40;
+    g.fillStyle = `rgba(${rnd() < 0.5 ? 30 : 220},${rnd() < 0.5 ? 30 : 220},${rnd() < 0.5 ? 30 : 220},${0.04 + rnd() * 0.10})`;
+    g.fillRect(x, y, w, h);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
 
 export function buildFreighter(opt = {}) {
   const O = Object.assign({
     length: 120, beam: 19, depth: 9.5, stations: 56, sectionPts: 14,
-    sheer: 1.8, bowTaper: 2.4, sternTaper: 1.6, flare: 0.45,
+    sheer: 3.2, bowTaper: 2.4, sternTaper: 1.6, flare: 0.45, bowRake: 0.09, bottomWidth: 0.62,
     containers: { bays: 7, rows: 4, tiers: 5, colours: [0x2f5d7a, 0x8c3a2f, 0x3f6b3a, 0xb08a3c, 0x6b6f74] },
     rust: 0.35,
   }, opt);
@@ -18,15 +54,23 @@ export function buildFreighter(opt = {}) {
   const halfBeam = B / 2;
   const yDeck = t => D + O.sheer * Math.pow(Math.abs(2 * t - 1), 2);
   // half breadth at station t and height h (0 keel, 1 deck)
+  // Section shape from keel (h=0) to deck (h=1): a flat bottom, a rounded bilge, then near-vertical
+  // sides with a little flare above the waterline. A knife keel reads as a yacht, not a freighter.
+  const sectionShape = h => {
+    const bottom = O.bottomWidth;
+    const bilge = smooth01((h - 0.02) / 0.42);          // rounded turn of the bilge
+    const topside = smooth01((h - 0.80) / 0.20);        // slight flare at the sheer
+    return bottom + (1 - bottom) * bilge + O.flare * 0.08 * topside;
+  };
   const halfWidth = (t, h) => {
     const tb = Math.pow(Math.abs(2 * t - 1), 1.0);
     let taper;
-    if (t < 0.5) taper = 1 - Math.pow(tb, O.bowTaper) * 0.995;      // fine bow
-    else taper = 1 - Math.pow(tb, O.sternTaper) * 0.72;             // fuller stern
-    const flare = Math.pow(Math.max(h, 0), O.flare);                 // topsides flare out
-    const keel = Math.min(1, h / 0.16);                              // narrow keel
-    return halfBeam * taper * Math.max(0, flare) * keel;
+    if (t < 0.5) taper = 1 - Math.pow(tb, O.bowTaper) * 0.90;       // fine bow
+    else taper = 1 - Math.pow(tb, O.sternTaper) * 0.62;             // fuller stern
+    return halfBeam * taper * sectionShape(h);
   };
+  // raked stem: the deck-level bow stands further forward than the keel
+  const zAt = (t, h) => (t - 0.5) * L - O.bowRake * L * h * Math.pow(Math.max(0, 0.5 - t) * 2, 2);
   const yAt = (t, h) => yDeck(t) * h - D * 0.22 * (1 - h) * 0;      // keel sits at 0
   // keel: h=0 -> y=0 ; deck: h=1 -> yDeck(t). straight in between with slight rocker
   const yHull = (t, h) => h * yDeck(t) - 0.9 * Math.sin(Math.PI * h) * (1 - h) * 0;
@@ -40,7 +84,7 @@ export function buildFreighter(opt = {}) {
       const h = j / P;
       const x = halfWidth(t, h);
       const y = yHull(t, h);
-      const z = (t - 0.5) * L;
+      const z = zAt(t, h);
       pos.push(-x, y, z, x, y, z);
       uv.push(t, h, t, h);
     }
@@ -74,10 +118,12 @@ export function buildFreighter(opt = {}) {
 
   const plate = steelTextures(3);
   for (const m of [plate.rough, plate.color]) { m.wrapS = m.wrapT = THREE.RepeatWrapping; m.repeat.set(6, 2); }
+  const seams = hullPlateTexture(5);
+  seams.repeat.set(1.6, 1.0);
   const steel = new THREE.MeshStandardMaterial({ color: srgb(0x7b8d9a), roughness: 0.66, metalness: 0.12,
-    bumpMap: plate.rough, bumpScale: 0.55, side: THREE.DoubleSide, envMapIntensity: 1.2 });
+    bumpMap: seams, bumpScale: 2.2, side: THREE.DoubleSide, envMapIntensity: 1.2 });
   const boot = new THREE.MeshStandardMaterial({ color: srgb(0x8c2a1c), roughness: 0.7, metalness: 0.15,
-    bumpMap: plate.rough, bumpScale: 0.55, side: THREE.DoubleSide, envMapIntensity: 1.0 });
+    bumpMap: seams, bumpScale: 2.2, side: THREE.DoubleSide, envMapIntensity: 1.0 });
   const hull = new THREE.Mesh(hullGeo, [steel, boot]);
   hull.castShadow = false; hull.receiveShadow = true;   // self-shadow acne on a curved shell reads as black paint
 
@@ -86,11 +132,11 @@ export function buildFreighter(opt = {}) {
 
   // ---- deck plate ----
   const deckShape = [];
-  for (let i = 0; i <= S; i++) { const t = i / S; deckShape.push(new THREE.Vector2((t - 0.5) * L, halfWidth(t, 1))); }
+  for (let i = 0; i <= S; i++) { const t = i / S; deckShape.push(new THREE.Vector2(zAt(t, 1), halfWidth(t, 1))); }
   const deckGeo = new THREE.BufferGeometry();
   const dp = [], di = [];
   for (let i = 0; i <= S; i++) {
-    const t = i / S, w = halfWidth(t, 1) * 0.985, z = (t - 0.5) * L, y = yDeck(t);
+    const t = i / S, w = halfWidth(t, 1) * 0.985, z = zAt(t, 1), y = yDeck(t);
     dp.push(-w, y, z, w, y, z);
   }
   for (let i = 0; i < S; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; di.push(a, c, b, b, c, d); }
@@ -102,7 +148,7 @@ export function buildFreighter(opt = {}) {
   // ---- bulwark: a thin wall along the deck edge ----
   const bw = [], bwi = [];
   for (let i = 0; i <= S; i++) {
-    const t = i / S, w = halfWidth(t, 1), z = (t - 0.5) * L, y = yDeck(t);
+    const t = i / S, w = halfWidth(t, 1), z = zAt(t, 1), y = yDeck(t);
     bw.push(-w, y, z, -w, y + 1.15, z, w, y, z, w, y + 1.15, z);
   }
   for (let i = 0; i < S; i++) {
@@ -191,7 +237,7 @@ export function buildFreighter(opt = {}) {
   const railMat = new THREE.MeshStandardMaterial({ color: srgb(0x3a3f42), roughness: 0.55, metalness: 0.45 });
   for (const side of [-1, 1]) {
     for (let i = 0; i <= S; i += 3) {
-      const t = i / S, w = halfWidth(t, 1), z = (t - 0.5) * L, y = yDeck(t);
+      const t = i / S, w = halfWidth(t, 1), z = zAt(t, 1), y = yDeck(t);
       if (w < 0.6) continue;
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 5), railMat);
       st.position.set(side * w * 0.99, y + 1.6, z); g.add(st);
