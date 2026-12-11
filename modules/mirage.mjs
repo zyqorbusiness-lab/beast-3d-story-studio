@@ -39,8 +39,8 @@ const MirageShader = {
       float k;
       if (dm > 0.0) {
         // above the subject: an inverted copy of it, mirrored about its own top edge
-        uv.y = mix(vUv.y, uMirrorY - dm * uMirror, clamp(sm * 1.1, 0.0, 0.72));
-        k = clamp(sm * 1.1, 0.0, 0.72);
+        uv.y = mix(vUv.y, uMirrorY - dm * uMirror, clamp(sm * 1.25, 0.0, 0.90));
+        k = clamp(sm * 1.25, 0.0, 0.90);
       } else {
         // at the waterline: the wet air washes the hull out of contact with the sea
         uv.y = vUv.y + uCompress * s * uBand;
@@ -51,8 +51,14 @@ const MirageShader = {
       vec3 col = mix(base, bent, k);
       // the inverted layer keeps more of its colour than the waterline wash does
       vec3 haze = vec3(0.88, 0.80, 0.71);
-      float hz = (dm > 0.0) ? 0.26 : 0.55;
+      float hz = (dm > 0.0) ? 0.10 : 0.55;
       col = mix(col, mix(col, haze, hz), k * uHaze);
+      // the inverted layer is a real image of the ship, not a wash: keep its contrast and let it
+      // sit slightly darker than the sky it is standing in, the way a mirage does
+      if (dm > 0.0) {
+        float g = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(g), col, 1.18) * 0.93;
+      }
       // the inversion line itself: a thin bright seam where the two images meet
       float seam = exp(-abs(vUv.y - uMirrorY) / (uBand * 0.45));
       col += vec3(0.10, 0.085, 0.06) * seam * uAmount;
