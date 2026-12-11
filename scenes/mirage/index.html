@@ -33,7 +33,7 @@ const rigSide=buildLightRig(scene,{preset:'sidelit',sunDir:sunV,target:new THREE
 const sideSun=new THREE.Vector3(-0.62,0.30,0.42).normalize();
 const hero=CAMERAS.hero([0,10,-40]), low=CAMERAS.lowWater([0,10,-40]), det=CAMERAS.detail([0,10,-40]);
 const shots=[
-  {t0:0, t1:8.4, from:hero.from, to:hero.from.clone().add(new THREE.Vector3(26,-7,-26)), lookFrom:hero.lookTo, lookTo:hero.lookTo, fov:26, seed:1, driftScale:22},
+  {t0:0, t1:8.4, from:new THREE.Vector3(-760,7.5,980), to:new THREE.Vector3(-700,7.0,900), lookFrom:new THREE.Vector3(0,11,-40), lookTo:new THREE.Vector3(0,11,-40), fov:11, seed:1, driftScale:6},
 ];
 
 const ship=buildFreighter({length:120,beam:19,depth:9.5});

@@ -218,3 +218,15 @@ sits in the sea instead of on it, and the swell gives the foreground something t
 
 Too close is worse than too far: at 190 m on a 27 degree lens the bow runs off the left edge and the
 frame becomes a wall of containers.
+
+## Mirage
+
+A superior mirage is a property of the air, not an effect layer. Do it by bending the frame: sample
+the same sky, water and ship through a displaced coordinate, strongest at the horizon line, and let
+the inverted copy come from the inversion itself.
+
+What makes or breaks it is the shot, not the shader. At 300 m the horizon sits on the hull's waterline
+and there is no room for a band, so the ship doubles over itself and reads as a double exposure. It
+needs 1-1.3 km on a long lens (10-12 degrees), the ship small in frame, the true waterline on the
+horizon, and a thin band. Then the hull loses contact with the sea and the inverted image sits above
+it the way it does in the reference footage.
