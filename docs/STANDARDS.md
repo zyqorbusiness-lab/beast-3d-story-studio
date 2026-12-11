@@ -282,3 +282,14 @@ cameras sit. Deck detail is only worth building at the scale of the shot that wi
 with a 13 m jib reads at 300 m, a lifeboat reads at 130 m, a ladder rung reads only in a close insert.
 Place it where the camera looks, too. A probe object of known size at the intended station, rendered
 through the intended camera, answers in one frame what guesswork does not.
+
+## Never invent an identity, and label a recreation in frame
+
+A hull name and an IMO number are real-world identifiers. Putting made-up ones on a rendered ship in a
+video about a real incident is the kind of detail that gets a post called out, because a viewer cannot
+tell it is invented. Render the class, not an identity: a generic marking and a draught scale give the
+hull its scale without claiming to be a specific vessel.
+
+Any recreation of a real event is labelled in the picture, not only in the description: on screen early,
+on the same plate as any place and date, and on the end card next to the reporting credit. The label and
+the factual line are never on screen apart, so the two cannot be read as one claim.

@@ -28,7 +28,7 @@ sky.uniforms.uSunGain.value=0.42; scene.add(sky.mesh);
 const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf8c894,skyHigh:0x8fb2cf,deep:0x08202e,shallow:0x1a5d75}); scene.add(ocean.mesh);
 const rigBack=buildLightRig(scene,{preset:'backlit',sunDir:sunV,target:new THREE.Vector3(0,12,-40),radius:170});
 
-const ship=buildFreighter({length:120,beam:19,depth:9.5,name:'AJMAN STAR'});
+const ship=buildFreighter({length:120,beam:19,depth:9.5});
 ship.position.set(0,0,-40); ship.rotation.y=0.35; scene.add(ship);
 
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);

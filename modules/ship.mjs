@@ -43,20 +43,22 @@ function hullPlateTexture(seed = 5) {
 }
 
 
-// Hull graphics: the ship's name and a draught scale, drawn into canvases and laid on the shell as
-// thin decals. Without a scale cue a 120 m hull reads as a toy.
-function nameTexture(name, imo) {
+// Hull graphics: a generic class marking and a draught scale, drawn into canvases and laid on the shell
+// as thin decals. Deliberately not a vessel name or an IMO number: those are real-world identifiers and
+// this hull is a recreation, so it carries nothing that could be mistaken for the identity of a real ship.
+// Without a scale cue a 120 m hull still reads as a toy, which is what the draught marks are for.
+function markingTexture() {
   const W = 1024, H = 256;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.clearRect(0, 0, W, H);
   g.fillStyle = '#f2f0ea';
-  g.font = 'bold 108px Helvetica, Arial, sans-serif';
+  g.font = 'bold 78px Helvetica, Arial, sans-serif';
   g.textBaseline = 'middle';
-  g.fillText(name, 24, 108);
-  g.font = '46px Helvetica, Arial, sans-serif';
-  g.fillStyle = 'rgba(240,238,232,0.85)';
-  g.fillText(imo, 30, 196);
+  g.fillText('CONTAINER SHIP', 24, 104);
+  g.font = '40px Helvetica, Arial, sans-serif';
+  g.fillStyle = 'rgba(240,238,232,0.80)';
+  g.fillText('3D RECREATION', 26, 186);
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
 function draughtTexture() {
@@ -77,8 +79,7 @@ function draughtTexture() {
 
 export function buildFreighter(opt = {}) {
   const O = Object.assign({
-    name: 'AJMAN STAR', imo: 'IMO 9734561',
-    length: 120, beam: 19, depth: 9.5, stations: 56, sectionPts: 14,
+        length: 120, beam: 19, depth: 9.5, stations: 56, sectionPts: 14,
     sheer: 3.2, bowTaper: 2.4, sternTaper: 1.6, flare: 0.45, bowRake: 0.09, bottomWidth: 0.62,
     containers: { bays: 7, rows: 4, tiers: 5, colours: [0x2f5d7a, 0x8c3a2f, 0x3f6b3a, 0xb08a3c, 0x6b6f74] },
     rust: 0.35,
@@ -176,10 +177,10 @@ export function buildFreighter(opt = {}) {
     g.add(m);
     return m;
   };
-  const nameTex = nameTexture(O.name || 'AJMAN STAR', O.imo || 'IMO 9734561');
+  const nameTex = markingTexture();
   const draughtTex = draughtTexture();
   for (const sideSign of [-1, 1]) {
-    decal(nameTex, 26, 6.5, 0.30, 0.80, sideSign);
+    decal(nameTex, 22, 5.5, 0.30, 0.80, sideSign);
     decal(draughtTex, 3.2, 12.5, 0.045, 0.62, sideSign);
   }
 
