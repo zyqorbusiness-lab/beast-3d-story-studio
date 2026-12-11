@@ -11,6 +11,6 @@ ffmpeg -y -framerate 24 -i out/ajman2/f_%05d.png -i out/ajman2_audio.wav \
 [v2][4:v]overlay=0:0:enable='between(t,25.0,29.4)'[v3];\
 [v3]format=yuv420p[vout]" \
   -map "[vout]" -map 1:a \
-  -c:v libx264 -preset slow -crf 28 -profile:v high -movflags +faststart \
+  -c:v libx264 -preset veryfast -crf 27 -profile:v high -movflags +faststart \
   -c:a aac -b:a 128k -shortest "$OUT"
 ls -lh "$OUT" | awk '{print $5, $9}'
