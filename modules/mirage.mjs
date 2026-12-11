@@ -30,7 +30,16 @@ const MirageShader = {
       float d = vUv.y - (uHorizon + wob);
       float s = exp(-abs(d) / uBand) * uAmount;   // strength right at the waterline
       float dm = vUv.y - uMirrorY;
-      float sm = exp(-max(dm, 0.0) / (uBand * 9.0)) * uAmount;  // strength of the inverted layer
+      // the inverted layer does not end in a straight line: its height wanders along the horizon and it
+      // fades out rather than stopping, so the top edge breaks up the way a real inverted image does
+      float hgt = uBand * 9.0 * (0.78
+                + 0.10 * (0.5 + 0.5 * sin(vUv.x * 17.3 + uTime * 0.40))
+                + 0.08 * (0.5 + 0.5 * sin(vUv.x * 41.7 - uTime * 0.71 + 2.1))
+                + 0.06 * (0.5 + 0.5 * sin(vUv.x * 97.1 + uTime * 1.13 + 0.7)));
+      float e = clamp(max(dm, 0.0) / max(hgt, 1e-4), 0.0, 1.0);
+      // fine horizontal striations inside the band: a mirage is layered air, not a sheet of glass
+      float striate = 0.95 + 0.05 * sin(vUv.y * 190.0 + uTime * 1.7);
+      float sm = uAmount * (1.0 - smoothstep(0.62, 1.0, e)) * (1.0 - 0.16 * e) * striate;
 
       vec2 uv = vUv;
       float w = sin(vUv.y * 260.0 + uTime * 2.3) * 0.6 + sin(vUv.y * 91.0 - uTime * 1.7) * 0.4;

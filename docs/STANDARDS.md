@@ -293,3 +293,11 @@ hull its scale without claiming to be a specific vessel.
 Any recreation of a real event is labelled in the picture, not only in the description: on screen early,
 on the same plate as any place and date, and on the end card next to the reporting credit. The label and
 the factual line are never on screen apart, so the two cannot be read as one claim.
+
+## Testing a shader frame
+
+A single-frame render started mid-timeline is not the same frame as that number in a full pass: the
+warm-up state is missing and the frame comes back wrong in ways that look like your edit. Either render
+from frame 0, or judge the change in a full pass. A dedicated one-shot scene that holds the camera you
+care about at t = 0 (scenes/mirtest) makes a shader change testable in four seconds. Two frame-0 renders
+of the same scene differ by a mean of 0.07/255, which is noise, so frame-0 comparisons are trustworthy.
