@@ -62,7 +62,7 @@ const MirageShader = {
       // contrast with height instead of arriving as a sharp mirrored copy
       vec3 bent;
       if (dm > 0.0) {
-        float smear = (0.004 + 0.018 * e) * uMirror;
+        float smear = (0.0025 + 0.010 * e) * uMirror;
         bent = vec3(0.0);
         for (int i = 0; i < 5; i++) {
           float o = (float(i) - 2.0) * 0.5;
@@ -86,9 +86,9 @@ const MirageShader = {
         // washing the whole band would bleach the sunset the band is sitting in
         float content = smoothstep(0.02, 0.12, length(bent - base));
         vec3 air = texture2D(tDiffuse, vec2(vUv.x, min(uMirrorY + hgt + 0.03, 0.99))).rgb;
-        col = mix(col, air, (0.16 + 0.34 * e) * k * content);
+        col = mix(col, air, (0.10 + 0.26 * e) * k * content);
         float g = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(g), col, mix(1.04, 0.66, e * content)) * mix(0.96, 1.0, e * content);
+        col = mix(vec3(g), col, mix(1.06, 0.74, e * content)) * mix(0.95, 1.0, e * content);
       }
       // the inversion line itself: a thin bright seam where the two images meet
       float seam = exp(-abs(vUv.y - uMirrorY) / (uBand * 0.45));

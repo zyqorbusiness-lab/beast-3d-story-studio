@@ -1,0 +1,84 @@
+<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/engine/three.module.js","three/addons/":"/engine/jsm/"}}</script></head><body>
+<script type="module">
+// The Ajman short with a deck insert (v10 candidate): eight shots, 30 seconds, same voice lines. The insert
+// sits inside shot 3 at 8.0-9.6 s where no caption plate is on screen, so total duration and audio sync
+// are untouched.
+// Shot data is the edit: each shot owns its camera, its lens and how strong the mirage is.
+import * as THREE from 'three';
+import {buildFreighter} from '/modules/ship.mjs';
+import {buildOcean} from '/modules/water.mjs';
+import {buildStudioEnv} from '/modules/env.mjs';
+import {buildSky} from '/modules/sky.mjs';
+import {buildComposer} from '/modules/post.mjs';
+import {buildLightRig} from '/modules/light.mjs';
+import {buildShotRig} from '/modules/shot.mjs';
+import {buildMirage, horizonUv, projectUvY} from '/modules/mirage.mjs';
+import {easeInOut} from '/modules/anim.mjs';
+try{
+const W=1080,H=1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0;
+document.body.appendChild(r.domElement);
+const env=buildStudioEnv(r);
+const scene=new THREE.Scene(); scene.environment=env;
+scene.fog=new THREE.Fog(new THREE.Color(0xf8c894), 900, 14000);
+const sunV=new THREE.Vector3(0.52,0.082,-0.85).normalize();
+const sky=buildSky({sunDir:sunV,zenith:0x24486e,mid:0x9fb0bd,horizon:0xf8c894,cloudCover:0.62});
+sky.uniforms.uSunGain.value=0.42; scene.add(sky.mesh);
+const ocean=buildOcean({size:6000,segs:600,sunDir:sunV,skyLow:0xf8c894,skyHigh:0x8fb2cf,deep:0x08202e,shallow:0x1a5d75}); scene.add(ocean.mesh);
+const rigBack=buildLightRig(scene,{preset:'backlit',sunDir:sunV,target:new THREE.Vector3(0,12,-40),radius:170});
+
+const ship=buildFreighter({length:120,beam:19,depth:9.5});
+ship.position.set(0,0,-40); ship.rotation.y=0.35; scene.add(ship);
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+// from, to, look, fov, mirage start, mirage end
+const SHOTS=[
+  // 1  0.0-2.4  hook: the ship suspended, wide and hazy
+  {t0:0.0, t1:2.4, from:V(-760,7.5,980), to:V(-742,7.2,958), look:V(0,11,-40), fov:11, mirA:1.0, mirB:1.0, seed:1},
+  // 2  2.4-6.2  the same water, the ship sitting on it
+  {t0:2.4, t1:6.2, from:V(-300,8,232), to:V(-286,8.4,222), look:V(20,21,-40), fov:26, mirA:0.0, mirB:0.0, seed:2},
+  // 3  6.2-10.7 water level: glitter path and heat shimmer on the line
+  {t0:6.2, t1:8.0, from:V(430,9,300), to:V(419.6,9.16,290.4), look:V(-40,10,-140), fov:15, mirA:0.22, mirB:0.27, seed:3},
+  // 3b INSERT 8.0-9.6 at the deck, 93 m out: evidence of what the ship is made of, not a wide
+  {t0:8.0, t1:9.6, from:V(66.7,21,26.1), to:V(64.4,21.3,23.9), look:V(-3.4,18,-49.4), fov:26, mirA:0.0, mirB:0.0, seed:9},
+  {t0:9.6, t1:10.7, from:V(410.4,9.3,281.8), to:V(404,9.4,276), look:V(-40,10,-140), fov:15, mirA:0.29, mirB:0.34, seed:3},
+  // 4  10.7-15.0 medium: the waterline breaking into a bright band
+  {t0:10.7, t1:15.0, from:V(-330,6,330), to:V(-318,6.2,318), look:V(0,14,-40), fov:16, mirA:0.35, mirB:0.70, seed:4},
+  // 5  15.0-20.1 wide: full mirage, inverted copy clear
+  {t0:15.0, t1:20.1, from:V(-700,7,900), to:V(-676,7.2,872), look:V(0,11,-40), fov:11, mirA:1.0, mirB:1.0, seed:5},
+  // 6  20.1-24.4 close on the seam
+  {t0:20.1, t1:24.4, from:V(-430,7.5,430), to:V(-420,7.6,420), look:V(0,15,-40), fov:11.5, mirA:1.0, mirB:0.95, seed:6},
+  // 7  24.4-30.0 pull back: the ship returns to the water
+  {t0:24.4, t1:30.0, from:V(-640,7.5,800), to:V(-780,8.5,960), look:V(0,12,-40), fov:13, mirA:0.55, mirB:0.10, seed:7},
+];
+const shots=SHOTS.map(s=>({t0:s.t0,t1:s.t1,from:s.from,to:s.to,lookFrom:s.look,lookTo:s.look, fov:s.fov, seed:s.seed, driftScale:s.fov>20?14:5}));
+
+const cam=new THREE.PerspectiveCamera(30,W/H,0.5,20000);
+const rig=buildShotRig(cam,shots,{drift:0.7});
+const mirage=buildMirage();
+const post=buildComposer(r,scene,cam,{w:W,h:H,bloom:0.34,bloomRadius:0.74,bloomThreshold:0.84,prePasses:[mirage.pass]});
+const bb=new THREE.Box3();
+
+window.renderFrame=(t)=>{
+  ocean.update(t, ship.position, cam.position, ship.rotation.y + Math.PI); sky.update(t);
+  ship.position.y = ocean.heightAt(0,-40,t)*0.6;
+  ship.rotation.z = Math.sin(t*0.7)*0.006;
+  rig.at(t);
+  let shot = SHOTS[SHOTS.length-1];
+  for (const s of SHOTS) { if (t>=s.t0 && t<s.t1) { shot = s; break; } }
+  const u = Math.min(1, Math.max(0, (t-shot.t0)/Math.max(1e-6, shot.t1-shot.t0)));
+  const amount = shot.mirA + (shot.mirB-shot.mirA) * easeInOut(u);
+  rigBack.update(sunV);
+  ocean.uniforms.uSunDir.value.copy(sunV);
+  sky.uniforms.uSunDir.value.copy(sunV);
+  bb.setFromObject(ship);
+  const top = new THREE.Vector3(ship.position.x, bb.max.y, ship.position.z);
+  mirage.update(t, horizonUv(cam), amount, projectUvY(cam, top));
+  post.render(t); return true;
+};
+window.renderFrame(0); window.READY=true;
+}catch(e){window.__err=e.message+' @ '+(e.stack||'').split('\n')[1]; window.READY=true;}
+</script></body></html>
